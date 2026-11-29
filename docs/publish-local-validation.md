@@ -27,9 +27,10 @@ npm run ci
 1. `npm run typecheck`
 2. `npm run sync:template` — refresh `packages/create-pi-extension/template/`
 3. `npm test` — unit, smoke, CLI, guardrail, and contract tests
-4. `npm run review:guardrails` — validate `.github/workflows/*.yml` review guardrails
-5. `npm run pack:check` — `npm pack --dry-run` for the `create-pi-extension` workspace
-6. `node --test tests/sync-template.test.mjs` — assert the bundled template matches the source
+4. `npm run smoke:pi` — exercise selected extension behavior through offline Pi RPC; no interactive or model-backed coverage
+5. `npm run review:guardrails` — validate `.github/workflows/*.yml` review guardrails
+6. `npm run pack:check` — `npm pack --dry-run` for the `create-pi-extension` workspace
+7. `node --test tests/sync-template.test.mjs` — assert the bundled template matches the source
 
 If this passes, you have covered the CI validation steps from the publish workflow. Run the Tarball check below as a separate required check.
 
