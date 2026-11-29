@@ -46,7 +46,8 @@ The synced `template/package.json` has monorepo-only fields removed (`workspaces
 
 ## CI check
 
-`npm run ci` runs typecheck, `sync:template`, the full test suite, `review:guardrails`, the `create-pi-extension` pack check, and `tests/sync-template.test.mjs`.
+`npm run ci` runs typecheck, `sync:template`, the full test suite, `npm run smoke:pi`, `review:guardrails`, the `create-pi-extension` pack check, and `tests/sync-template.test.mjs`.
+`npm run smoke:pi` is an offline RPC smoke check in the pinned Pi host; it does not cover interactive use or model-backed behavior.
 
 ## See also
 
