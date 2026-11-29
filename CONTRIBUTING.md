@@ -27,7 +27,13 @@ Before opening a PR:
 - Update docs when behavior changes
 - Update `CHANGELOG.md` for user-facing changes
 - Keep package contents small and intentional
-- Run `npm pack --dry-run` when you add, remove, or rename `docs/` files so `package.json` `files` matches what you ship
+- When you add, remove, or rename `docs/` files, check what ships in the
+  `create-pi-extension` workspace tarball. From the repository root, run
+  `npm run sync:template` and then `npm run pack:check`
+  (`npm pack --dry-run --workspace create-pi-extension`). Inspect the `template/`
+  entries as described in the [local publish validation guide](docs/publish-local-validation.md#tarball-check-publish-workflow-parity):
+  not all root docs are bundled. A bare `npm pack --dry-run` at the root checks
+  only the private `pi-extension-template` package.
 
 ## Release
 
