@@ -19,17 +19,23 @@ Remove or update any Trusted Publisher entry that still targets the legacy root 
 
 ## Publish
 
+Prepare the version bump from the repository root on a branch. For example, to
+bump the `create-pi-extension` workspace by one patch version without creating a tag:
+
 ```bash
 npm version patch --workspace create-pi-extension --no-git-tag-version
-git push
 ```
+
+Commit the resulting version changes, push the branch, and open a normal PR
+against `main`.
 
 Code pushes and merges, including version bumps on `main`, run CI only. They do
 not create tags/releases or publish npm packages. Release/publication is a separate
 authorized action, never an implicit side effect of ordinary maintenance merge.
 
-After separate release authorization, manually dispatch `.github/workflows/auto-release.yml`
-on `main`. It checks `packages/create-pi-extension/package.json`. If `v<version>`
+After the version-bump PR merges and you have separate release authorization,
+manually dispatch `.github/workflows/auto-release.yml` on `main`.
+It checks `packages/create-pi-extension/package.json`. If `v<version>`
 does not exist, it creates the tag and GitHub Release, then explicitly dispatches
 `.github/workflows/publish.yml` for that tag. Existing tags skip; other branch refs
 are rejected by the job gate. This preserves the explicit publishing handoff
