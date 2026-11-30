@@ -211,6 +211,26 @@ test("create-pi-extension --yes and -y scaffold on a TTY with no input", { timeo
   }
 });
 
+test("create-pi-extension --help documents every supported environment variable", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-help-"));
+  try {
+    for (const args of [["--help"], ["-h"]]) {
+      const output = runCli(args, tempRoot);
+      assert.match(output, /Usage: create-pi-extension \[options\] <package-name>/);
+      assert.match(output, /^Environment:$/m);
+      for (const variable of [
+        "CREATE_PI_EXTENSION_YES",
+        "CREATE_PI_EXTENSION_SKIP_POST_SETUP",
+        "CREATE_PI_EXTENSION_AUTHOR",
+      ]) {
+        assert.match(output, new RegExp(`^  ${variable}=`, "m"), `${variable} missing from --help output`);
+      }
+    }
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test("create-pi-extension rejects unknown flags with an error and usage text", () => {
   const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-unknown-"));
   try {

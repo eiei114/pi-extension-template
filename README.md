@@ -57,6 +57,23 @@ bunx create-pi-extension@latest @my-scope/my-pi-tool
 
 For non-interactive scaffolding, add `--yes` (or `-y`) before or after the package name. This accepts the default prompt answers; it does not skip post-setup. Use `--version` (or `-v`) to print the CLI version.
 
+The author default for non-interactive runs comes from `git config user.name`, and falls back to `Pi Developer` when Git has no configured name (as on many CI machines). Set `CREATE_PI_EXTENSION_AUTHOR` to supply the author deliberately; it takes precedence over the Git name and is used verbatim in `package.json` and `LICENSE`:
+
+```bash
+CREATE_PI_EXTENSION_AUTHOR="Ada Lovelace" bunx create-pi-extension@latest --yes my-pi-package
+```
+
+PowerShell:
+
+```powershell
+$env:CREATE_PI_EXTENSION_AUTHOR = 'Ada Lovelace'
+try {
+    bunx create-pi-extension@latest --yes my-pi-package
+} finally {
+    Remove-Item Env:CREATE_PI_EXTENSION_AUTHOR
+}
+```
+
 ### Secondary path: GitHub Template
 
 Prefer GitHub-first onboarding? Follow the [GitHub Template setup checklist](docs/template-checklist.md#secondary-path-github-template) for public and private creation commands, the standard package README, repository settings, and post-generation cleanup.
