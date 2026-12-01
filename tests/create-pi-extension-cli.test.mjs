@@ -225,7 +225,29 @@ test("create-pi-extension --help documents every supported environment variable"
       ]) {
         assert.match(output, new RegExp(`^  ${variable}=`, "m"), `${variable} missing from --help output`);
       }
+      assert.match(output, /CREATE_PI_EXTENSION_AUTHOR=<author>\s+Author when not prompting \(default: git user\.name, else Pi Developer\)/);
     }
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension trims CREATE_PI_EXTENSION_AUTHOR and falls back when it is blank", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-author-"));
+  try {
+    runCli(["--yes", "trimmed-author"], tempRoot, { CREATE_PI_EXTENSION_AUTHOR: "  Ada Lovelace  " });
+    const trimmed = readProject(tempRoot, "trimmed-author");
+    assert.equal(trimmed.packageJson.author, "Ada Lovelace");
+    assert.match(trimmed.license, /Copyright \(c\) 2026 Ada Lovelace/);
+
+    runCli(["--yes", "blank-author"], tempRoot, {
+      CREATE_PI_EXTENSION_AUTHOR: "   ",
+      GIT_CONFIG_GLOBAL: join(tempRoot, "no-gitconfig"),
+      GIT_CONFIG_NOSYSTEM: "1",
+    });
+    const blank = readProject(tempRoot, "blank-author");
+    assert.equal(blank.packageJson.author, "Pi Developer");
+    assert.match(blank.license, /Copyright \(c\) 2026 Pi Developer/);
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }

@@ -21,21 +21,6 @@ CLI はローカルファイルの placeholder を置換する。GitHub 上で�
 
 新規生成時に `CREATE_PI_EXTENSION_SKIP_POST_SETUP=1` を設定すると、ファイルは生成されるが `git init` と `bun install` はどちらも実行されない。`--yes` は質問にデフォルト値で回答するためのオプションであり、後処理はスキップしない。
 
-#### 非対話実行の author
-
-非対話で生成したときの `author` は、`CREATE_PI_EXTENSION_AUTHOR` → `git config user.name` → `Pi Developer` の順に解決される。CI のように `git config user.name` が未設定のホストでは `Pi Developer` が入るため、意図した author を入れたい場合は `CREATE_PI_EXTENSION_AUTHOR` を設定する。値は `--yes` と併用でき、`package.json` の `author` と `LICENSE` にそのまま入る。
-
-```powershell
-$env:CREATE_PI_EXTENSION_AUTHOR = 'Ada Lovelace'
-try {
-    bunx create-pi-extension@latest --yes my-pi-package
-} finally {
-    Remove-Item Env:CREATE_PI_EXTENSION_AUTHOR
-}
-```
-
-`git config user.name` に頼る場合は、生成先ホストで名前を設定しておく。
-
 PowerShell の例（生成先の親ディレクトリで実行）:
 
 ```powershell
@@ -56,6 +41,21 @@ bun install
 ```
 
 `git init` に失敗していた場合は、原因を解消したあと再実行し、成功してから `bun install` に進む。`git init` が成功済みの場合だけ、`bun install` から再開する。後処理をスキップした場合は、セットアップを完了するときに両方を順に実行する。完了したら上のチェックリストに戻る。
+
+#### 非対話実行の author
+
+非対話で生成したときの `author` は、`CREATE_PI_EXTENSION_AUTHOR` → `git config user.name` → `Pi Developer` の順に解決される。`CREATE_PI_EXTENSION_AUTHOR` の値は前後の空白を落として使われ、未設定・空・空白のみの場合はどれも「未設定」として次の候補に進む。CI のように `git config user.name` が未設定のホストでは `Pi Developer` が入るため、意図した author を入れたい場合は `CREATE_PI_EXTENSION_AUTHOR` を設定する。値は `--yes` と併用でき、解決した author が `package.json` の `author` と `LICENSE` の著作権表記に入る。
+
+```powershell
+$env:CREATE_PI_EXTENSION_AUTHOR = 'Ada Lovelace'
+try {
+    bunx create-pi-extension@latest --yes my-pi-package
+} finally {
+    Remove-Item Env:CREATE_PI_EXTENSION_AUTHOR
+}
+```
+
+`git config user.name` に頼る場合は、生成先ホストで名前を設定しておく。
 
 ### Secondary path: GitHub Template
 
