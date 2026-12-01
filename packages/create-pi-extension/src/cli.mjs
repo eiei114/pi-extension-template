@@ -27,8 +27,9 @@ Options:
   -h, --help                          Show this help
 
 Environment:
-  CREATE_PI_EXTENSION_YES=1           Use defaults without prompts
+  CREATE_PI_EXTENSION_YES=1               Use defaults without prompts
   CREATE_PI_EXTENSION_SKIP_POST_SETUP=1   Skip git init and bun install
+  CREATE_PI_EXTENSION_AUTHOR=<author>     Author when not prompting (default: git user.name, else Pi Developer)
 `);
 }
 

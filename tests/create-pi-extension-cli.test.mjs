@@ -211,6 +211,64 @@ test("create-pi-extension --yes and -y scaffold on a TTY with no input", { timeo
   }
 });
 
+test("create-pi-extension --help documents every supported environment variable", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-help-"));
+  try {
+    for (const args of [["--help"], ["-h"]]) {
+      const output = runCli(args, tempRoot);
+      assert.match(output, /Usage: create-pi-extension \[options\] <package-name>/);
+      assert.match(output, /^Environment:$/m);
+      for (const variable of [
+        "CREATE_PI_EXTENSION_YES",
+        "CREATE_PI_EXTENSION_SKIP_POST_SETUP",
+        "CREATE_PI_EXTENSION_AUTHOR",
+      ]) {
+        assert.match(output, new RegExp(`^  ${variable}=`, "m"), `${variable} missing from --help output`);
+      }
+      assert.match(output, /CREATE_PI_EXTENSION_AUTHOR=<author>\s+Author when not prompting \(default: git user\.name, else Pi Developer\)/);
+    }
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension trims CREATE_PI_EXTENSION_AUTHOR and falls back when it is blank", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-author-"));
+  // The scaffold stamps LICENSE with the current year (cli.mjs licenseYear), so the
+  // assertion must not hard-code a year: a fixed 2026 would fail on every later clock.
+  const copyrightPrefix = "Copyright \\(c\\) \\d{4} ";
+  const startYear = new Date().getFullYear();
+  const assertCopyright = (license, author) => {
+    assert.match(license, new RegExp(`${copyrightPrefix}${author}`));
+    const match = license.match(/Copyright \(c\) (\d{4})/);
+    assert.ok(match, `LICENSE is missing a copyright line: ${license.split("\n")[0]}`);
+    const year = Number(match[1]);
+    // The scaffold reads the clock during the run, so accept the year at the start of the
+    // test or right now; a mid-run new-year rollover stays green, anything else fails.
+    assert.ok(
+      year === startYear || year === new Date().getFullYear(),
+      `LICENSE copyright year ${year} must come from the system clock (${startYear} at test start)`,
+    );
+  };
+  try {
+    runCli(["--yes", "trimmed-author"], tempRoot, { CREATE_PI_EXTENSION_AUTHOR: "  Ada Lovelace  " });
+    const trimmed = readProject(tempRoot, "trimmed-author");
+    assert.equal(trimmed.packageJson.author, "Ada Lovelace");
+    assertCopyright(trimmed.license, "Ada Lovelace");
+
+    runCli(["--yes", "blank-author"], tempRoot, {
+      CREATE_PI_EXTENSION_AUTHOR: "   ",
+      GIT_CONFIG_GLOBAL: join(tempRoot, "no-gitconfig"),
+      GIT_CONFIG_NOSYSTEM: "1",
+    });
+    const blank = readProject(tempRoot, "blank-author");
+    assert.equal(blank.packageJson.author, "Pi Developer");
+    assertCopyright(blank.license, "Pi Developer");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test("create-pi-extension rejects unknown flags with an error and usage text", () => {
   const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-unknown-"));
   try {
