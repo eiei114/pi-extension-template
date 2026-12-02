@@ -1,16 +1,16 @@
-## Pi SDK 1.5.0 compatibility
+## Pi SDK 1.7.0 compatibility
 
 The template is verified against the frozen Pi SDK wave:
 
-- `@earendil-works/pi-agent-core`: `1.5.0`
-- `@earendil-works/pi-ai`: `1.5.0`
-- `@earendil-works/pi-coding-agent`: `1.5.0`
-- `@earendil-works/pi-tui`: `1.5.0`
+- `@earendil-works/pi-agent-core`: `1.7.0`
+- `@earendil-works/pi-ai`: `1.7.0`
+- `@earendil-works/pi-coding-agent`: `1.7.0`
+- `@earendil-works/pi-tui`: `1.7.0`
 
 These are exact dev/test pins only. Public peer dependency ranges remain `*`.
 The `StringEnum` and TypeBox schemas, explicit extension entrypoints,
 `ctx.hasUI`, `prepareArguments`, `registerTool`, tool renderers, and lifecycle
-events used by this template typecheck and load on 1.5.0.
+events used by this template typecheck and load on 1.7.0.
 
 ### 1.5.0 migration notes for downstream templates
 
@@ -33,7 +33,7 @@ the pi-schema type, so a `StringEnum` property inside `Type.Object` infers as
 which keeps the emitted `{ type: "string", enum: [...] }` schema identical.
 Import `Type`/`Static` from `typebox` rather than from `@earendil-works/pi-ai`.
 
-`pi-coding-agent` 1.5.0 pins `typebox` to exactly `1.3.27`, so the lockfile
+`pi-coding-agent` 1.7.0 pins `typebox` to exactly `1.3.27`, so the lockfile
 keeps that version; moving `typebox` to 1.4.x would install a second copy.
 
 ### 1.2.0 migration notes (still applicable)
