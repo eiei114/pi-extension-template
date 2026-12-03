@@ -97,7 +97,7 @@ test("getRepositoryMetadata centralizes GitHub repository URLs", () => {
   assert.deepEqual(getRepositoryMetadata("fixture-owner/fixture-pi-package"), {
     owner: "fixture-owner",
     repo: "fixture-pi-package",
-    url: "https://github.com/fixture-owner/fixture-pi-package",
+    url: "git+https://github.com/fixture-owner/fixture-pi-package.git",
     bugsUrl: "https://github.com/fixture-owner/fixture-pi-package/issues",
     homepage: "https://github.com/fixture-owner/fixture-pi-package#readme",
   });
@@ -111,7 +111,8 @@ test("create-pi-extension scaffolds an unscoped package", () => {
 
     assert.equal(packageJson.name, "my-pi-package");
     assert.equal(packageJson.author, "Test Author");
-    assert.match(packageJson.repository.url, /github\.com\/.+\/my-pi-package$/);
+    assert.equal(packageJson.private, undefined);
+    assert.match(packageJson.repository.url, /^git\+https:\/\/github\.com\/.+\/my-pi-package\.git$/);
     assert.equal(packageJson.scripts.ci, "npm run typecheck && npm test && npm run smoke:pi && npm run review:guardrails && npm run pack:check");
     assert.equal(packageJson.scripts["sync:template"], undefined);
     assert.equal(packageJson.scripts["sync:template:check"], undefined);
@@ -293,7 +294,27 @@ test("create-pi-extension scaffolds a scoped package without extra scope prompt"
     const { packageJson } = readProject(tempRoot, "my-pi-tool");
 
     assert.equal(packageJson.name, "@my-scope/my-pi-tool");
+    assert.equal(packageJson.private, undefined);
     assert.ok(existsSync(join(tempRoot, "my-pi-tool", "package.json")));
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension scaffold manifest is unchanged by npm pkg fix", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-pkgfix-"));
+  try {
+    runCli("pkg-fix-pkg", tempRoot, { CREATE_PI_EXTENSION_SKIP_POST_SETUP: "1" });
+    const manifestPath = join(tempRoot, "pkg-fix-pkg", "package.json");
+    const before = readFileSync(manifestPath);
+
+    execFileSync(process.platform === "win32" ? "npm.cmd" : "npm", ["pkg", "fix"], {
+      cwd: join(tempRoot, "pkg-fix-pkg"),
+      encoding: "utf8",
+      shell: process.platform === "win32",
+    });
+
+    assert.ok(readFileSync(manifestPath).equals(before), "npm pkg fix must leave the scaffolded package.json byte-identical");
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
@@ -415,7 +436,7 @@ test("create-pi-extension replaces template placeholders in scaffold output", ()
         description: "Fixture Pi package",
         repository: {
           type: "git",
-          url: "https://github.com/fixture-owner/fixture-pi-package",
+          url: "git+https://github.com/fixture-owner/fixture-pi-package.git",
         },
         homepage: "https://github.com/fixture-owner/fixture-pi-package#readme",
         bugs: {

@@ -98,6 +98,9 @@ function patchPackageJson(packageJsonPath, options) {
     url: repository.bugsUrl,
   };
   packageJson.homepage = repository.homepage;
+  // The template source stays private, but a scaffolded project must be publishable
+  // like its generated README's Release section promises.
+  delete packageJson.private;
 
   if (packageJson.scripts && typeof packageJson.scripts === "object") {
     const scripts = { ...packageJson.scripts };

@@ -79,7 +79,7 @@ export function getRepositoryMetadata(value) {
   return {
     owner,
     repo,
-    url: baseUrl,
+    url: `git+${baseUrl}.git`,
     bugsUrl: `${baseUrl}/issues`,
     homepage: `${baseUrl}#readme`,
   };
