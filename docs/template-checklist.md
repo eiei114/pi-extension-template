@@ -108,7 +108,7 @@ try {
 - [ ] `package.json` の `name` を変更する
 - [ ] `description` を書く
 - [ ] `author` を入れる
-- [ ] `repository.url` を `https://github.com/OWNER/REPO` 形式の実リポジトリ URL に置き換える
+- [ ] `repository.url` を `git+https://github.com/OWNER/REPO.git` 形式（`npm pkg fix` が書き換えない npm 正規化形）の実リポジトリ URL に置き換える
 - [ ] `bugs.url` を `https://github.com/OWNER/REPO/issues` 形式に置き換える
 - [ ] `homepage` を `https://github.com/OWNER/REPO#readme` 形式に置き換える
 - [ ] `keywords` を見直す
