@@ -11,6 +11,10 @@ This project follows semantic versioning.
 - Add `-v`/`--version` and `-y`/`--yes` flags to the `create-pi-extension` CLI. `--version` prints the CLI version, and `--yes` (or `-y`) scaffolds with defaults without prompts (equivalent to `CREATE_PI_EXTENSION_YES=1`). Both flags may appear before or after the package name; unknown options and unexpected extra arguments now fail with usage.
 - Document `CREATE_PI_EXTENSION_AUTHOR` in the `create-pi-extension` `--help` environment block, the repository README and `docs/template-checklist.md`. The variable supplies the `author` default for non-interactive runs, ahead of `git config user.name`; its value is trimmed, and a blank value falls back to the Git name and then `Pi Developer`.
 
+### Fixed
+
+- Scaffolded projects no longer inherit the template source's `private: true`, so a fresh `create-pi-extension` package can be published as its generated README's Release section describes. The generated `repository.url` is now `git+https://github.com/<owner>/<repo>.git`, so `npm pkg fix` and `npm publish` no longer rewrite the manifest. The template source itself stays private and unpublished.
+
 ## [0.3.4] - 2026-11-07
 
 ### Changed
