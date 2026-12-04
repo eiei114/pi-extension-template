@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -188,11 +188,11 @@ export function runPostSetup(outputDir) {
   }
 
   execFileSync("git", ["init"], { cwd: outputDir, stdio: "inherit" });
-  execFileSync(process.platform === "win32" ? "npm.cmd" : "npm", ["install"], {
-    cwd: outputDir,
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  });
+  // `npm` on Windows is the `npm.cmd` shim, which `execFileSync` cannot spawn without
+  // `shell: true`; Node deprecates passing args with a shell (DEP0190), and users saw
+  // that warning on every scaffold. The command is a fixed literal, so `execSync` is
+  // both safe and warning-free.
+  execSync("npm install", { cwd: outputDir, stdio: "inherit" });
   // A user `.npmrc` can turn lockfile writing off, which would silently reintroduce the
   // clean-cache CI failure this route exists to prevent. Fail while the cause is local.
   if (!existsSync(join(outputDir, POST_SETUP_LOCKFILE))) {

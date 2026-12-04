@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -487,20 +487,24 @@ test("scaffold replacement preserves executable repository identifiers and valid
 test("create-pi-extension runs git init and npm install when post-setup is enabled", { timeout: 120_000 }, () => {
   const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-"));
   try {
-    execFileSync(process.execPath, [CLI, "post-setup-pkg"], {
+    const run = spawnSync(process.execPath, [CLI, "post-setup-pkg"], {
       cwd: tempRoot,
       env: {
         ...process.env,
         CREATE_PI_EXTENSION_YES: "1",
         CREATE_PI_EXTENSION_AUTHOR: "Test Author",
       },
-      stdio: "pipe",
+      encoding: "utf8",
     });
+    assert.equal(run.status, 0, run.stderr);
 
     const projectDir = join(tempRoot, "post-setup-pkg");
     assert.ok(existsSync(join(projectDir, ".git")));
     assert.ok(existsSync(join(projectDir, "node_modules")));
     assert.ok(existsSync(join(projectDir, "package-lock.json")));
+    // Post-setup must spawn `npm install` without a shell: Node deprecates passing args
+    // with a shell (DEP0190), and the warning used to reach every scaffolded user.
+    assert.doesNotMatch(run.stderr, /DEP0190/, "post-setup must not print a shell-spawn deprecation warning");
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
