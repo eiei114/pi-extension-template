@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -123,6 +123,8 @@ test("create-pi-extension scaffolds an unscoped package", () => {
     assert.match(readme, new RegExp(`npm:my-pi-package@${packageJson.version.replaceAll(".", "\\.")}`));
     assert.match(license, /Test Author/);
     assert.doesNotMatch(license, /YOUR_NAME/);
+    // Post-setup is skipped here, so no lockfile is written; see the clean-cache CI install
+    // test below for the lockfile a real run produces.
     assert.equal(existsSync(join(tempRoot, "my-pi-package", "package-lock.json")), false);
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
@@ -482,22 +484,61 @@ test("scaffold replacement preserves executable repository identifiers and valid
   }
 });
 
-test("create-pi-extension runs git init and bun install when post-setup is enabled", { timeout: 120_000 }, () => {
+test("create-pi-extension runs git init and npm install when post-setup is enabled", { timeout: 120_000 }, () => {
   const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-"));
   try {
-    execFileSync(process.execPath, [CLI, "post-setup-pkg"], {
+    const run = spawnSync(process.execPath, [CLI, "post-setup-pkg"], {
       cwd: tempRoot,
       env: {
         ...process.env,
         CREATE_PI_EXTENSION_YES: "1",
         CREATE_PI_EXTENSION_AUTHOR: "Test Author",
       },
-      stdio: "pipe",
+      encoding: "utf8",
     });
+    assert.equal(run.status, 0, run.stderr);
 
     const projectDir = join(tempRoot, "post-setup-pkg");
     assert.ok(existsSync(join(projectDir, ".git")));
     assert.ok(existsSync(join(projectDir, "node_modules")));
+    assert.ok(existsSync(join(projectDir, "package-lock.json")));
+    // Post-setup must spawn `npm install` without a shell: Node deprecates passing args
+    // with a shell (DEP0190), and the warning used to reach every scaffolded user.
+    assert.doesNotMatch(run.stderr, /DEP0190/, "post-setup must not print a shell-spawn deprecation warning");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("generated project's CI install step succeeds from a clean cache", { timeout: 300_000 }, () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-ci-install-"));
+  try {
+    execFileSync(process.execPath, [CLI, "--yes", "ci-install-pkg"], {
+      cwd: tempRoot,
+      env: {
+        ...process.env,
+        CREATE_PI_EXTENSION_AUTHOR: "Test Author",
+      },
+      stdio: "pipe",
+    });
+
+    const projectDir = join(tempRoot, "ci-install-pkg");
+    const workflow = readFileSync(join(projectDir, ".github", "workflows", "ci.yml"), "utf8");
+    // The bundled workflow installs with `npm ci` behind `cache: npm`. Both need the lockfile
+    // post-setup writes, so run exactly that step on a tree with no node_modules.
+    assert.match(workflow, /^\s*cache:\s*npm\s*$/m);
+    assert.match(workflow, /^\s*-\s*run:\s*npm ci\s*$/m);
+    assert.ok(existsSync(join(projectDir, "package-lock.json")));
+
+    rmSync(join(projectDir, "node_modules"), { recursive: true, force: true });
+    execFileSync(process.platform === "win32" ? "npm.cmd" : "npm", ["ci"], {
+      cwd: projectDir,
+      encoding: "utf8",
+      stdio: "pipe",
+      shell: process.platform === "win32",
+    });
+
+    assert.ok(existsSync(join(projectDir, "node_modules", "typescript")));
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }

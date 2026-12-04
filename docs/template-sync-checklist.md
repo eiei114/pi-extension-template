@@ -30,7 +30,7 @@
   - [ ] `packages/` がない
   - [ ] `.git/` がない
   - [ ] `node_modules/` がない
-  - [ ] `package-lock.json` がない
+  - [ ] `package-lock.json` がない（バンドルには含めない。生成先の npm lockfile は CLI の post-setup が `npm install` で書き、`npm ci` を使う生成先 CI がそれを読む）
 
 ## Verify template package.json
 

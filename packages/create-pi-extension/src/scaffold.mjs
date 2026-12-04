@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -176,13 +176,30 @@ export function cleanupBootstrapDocs(outputDir) {
   return removed;
 }
 
+// The bundled `.github/workflows/ci.yml` installs with `npm ci` behind `cache: npm`, so
+// post-setup has to leave the generated project with the matching lockfile. `bun install`
+// writes only `bun.lock`, which makes the first CI run fail on a clean cache.
+// tests/sync-template.test.mjs keeps this route and the bundled workflow in agreement.
+export const POST_SETUP_LOCKFILE = "package-lock.json";
+
 export function runPostSetup(outputDir) {
   if (process.env.CREATE_PI_EXTENSION_SKIP_POST_SETUP === "1") {
     return;
   }
 
   execFileSync("git", ["init"], { cwd: outputDir, stdio: "inherit" });
-  execFileSync("bun", ["install"], { cwd: outputDir, stdio: "inherit" });
+  // `npm` on Windows is the `npm.cmd` shim, which `execFileSync` cannot spawn without
+  // `shell: true`; Node deprecates passing args with a shell (DEP0190), and users saw
+  // that warning on every scaffold. The command is a fixed literal, so `execSync` is
+  // both safe and warning-free.
+  execSync("npm install", { cwd: outputDir, stdio: "inherit" });
+  // A user `.npmrc` can turn lockfile writing off, which would silently reintroduce the
+  // clean-cache CI failure this route exists to prevent. Fail while the cause is local.
+  if (!existsSync(join(outputDir, POST_SETUP_LOCKFILE))) {
+    throw new Error(
+      `Post-setup did not write ${POST_SETUP_LOCKFILE}, so the bundled CI workflow cannot run \`npm ci\`. Check your npm package-lock setting.`,
+    );
+  }
 }
 
 function assertSafeOutputDirectoryName(directoryName) {

@@ -6,6 +6,23 @@ This project follows semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-04
+
+### Fixed
+
+- A freshly scaffolded project's CI can now install from a clean cache. The bundled `.github/workflows/ci.yml` installs with `npm ci` behind `actions/setup-node`'s `cache: npm`, but `runPostSetup` ran `bun install`, which writes only `bun.lock`; `scripts/sync-template.ts` also excludes the monorepo `package-lock.json` from the bundle. The first CI run on GitHub therefore failed before running a single check. Post-setup now runs `npm install`, so the generated project has the `package-lock.json` its workflow installs from, and it fails locally when npm is configured not to write one. The bundled workflow is unchanged and stays a verbatim copy of this repository's CI.
+- Post-setup no longer prints Node's `DEP0190` deprecation warning on Windows. `npm` is the `npm.cmd` shim there, so it has to be spawned through a shell; the command is now a fixed literal, which keeps Node from warning on every scaffold.
+
+### Added
+
+- `tests/sync-template.test.mjs` asserts that the bundled workflow's install step and the lockfile the scaffold writes agree: `npm ci` and `cache: npm` require a `package-lock.json` the bundle ships or post-setup produces, `bun install --frozen-lockfile` requires a Bun lockfile, and the bundled `.gitignore` must not exclude the lockfile the install step reads. A future template edit can no longer reintroduce the mismatch silently.
+- `tests/create-pi-extension-cli.test.mjs` runs the generated project's own install step (`npm ci`) on a tree with no `node_modules` to prove it succeeds from a clean cache, and asserts post-setup does not print a shell-spawn deprecation warning.
+
+### Changed
+
+- `README.md`, `docs/template-checklist.md` and the generated `README.md` (`scaffold/package-readme.md`) document the npm install requirement: commit the generated `package-lock.json` because CI installs with `npm ci` behind `cache: npm`. The CLI `--help` text for `CREATE_PI_EXTENSION_SKIP_POST_SETUP` now says it skips `git init` and `npm install`.
+- `docs/template-sync.md` and `docs/template-sync-checklist.md` explain why the bundle ships no lockfile and which lockfile the generated project commits instead.
+
 ## [0.3.5] - 2026-12-03
 
 ### Added
