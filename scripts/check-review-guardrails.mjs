@@ -117,9 +117,13 @@ export function checkMarkdownTarballLinks({ files, prefix, markdown }) {
       const targetRelative = toPosix(relative(source.root, resolved));
       if (statSync(resolved).isDirectory()) {
         // A directory anchor used to be skipped, so a link to `docs/` never reached the tarball check.
-        const directoryPrefix = `${prefix}${targetRelative}/`;
+        // A link to the package root itself (`../` from a nested doc) has an empty targetRelative:
+        // `template//` would match nothing, so use the bare prefix for that one case.
+        const directoryPrefix = targetRelative ? `${prefix}${targetRelative}/` : prefix;
         assert.ok(
-          [...files].some((entry) => entry.startsWith(directoryPrefix)),
+          directoryPrefix === prefix
+            ? [...files].some((entry) => entry.startsWith(prefix))
+            : [...files].some((entry) => entry.startsWith(directoryPrefix)),
           `${source.label} references directory ${target}, but npm tarball omits ${directoryPrefix}`,
         );
         continue;

@@ -6,6 +6,18 @@ This project follows semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-05
+
+### Fixed
+
+- A scaffolded project's bundled `review:guardrails` now fails on a README link the npm tarball drops **before** `sync:template` copies the file, instead of only after a confusing template sync mismatch. `checkMarkdownTarballLinks` is the single owner of "a scaffolded package's markdown may only link files the npm tarball ships": it scans the pre-sync `scaffold/package-readme.md` alongside the synced `template/README.md` and `template/docs/**`, compares against `npm pack --dry-run --json` rather than the hand-maintained `files` array, and names the edited file plus the missing tarball entry in the failure.
+- Directory links are no longer skipped silently. A `docs/` anchor used to bypass the tarball check entirely; it now has to resolve to at least one shipped entry, and a link to the package root (`../` from a nested doc) resolves against the tarball prefix instead of building an unmatcheable `template//`.
+
+### Added
+
+- `tests/sync-template.test.mjs` keeps its `files`-array assertion and now also requires the packed tarball to agree for the documented paths, so the hand-maintained array cannot drift from what npm ships. Planted-defect coverage proves a dropped-file link, a dropped-directory link and a package-root link behave as intended.
+- `docs/template-sync.md` documents the guard (repository-only, excluded from the bundle).
+
 ## [0.3.6] - 2026-12-04
 
 ### Fixed

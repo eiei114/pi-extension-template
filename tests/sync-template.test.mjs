@@ -140,9 +140,14 @@ test("template publishes every file the scaffold README links", () => {
       `template files must include ${target} because the scaffold README links it`,
     );
     // The hand-maintained `files` array only means something while it agrees with what npm ships.
+    // Directory links are delegated to the guard so a shipped "template/docs/**" tree satisfies a
+    // `docs/` anchor without a literal "template/docs/" tarball entry.
+    const tarballTarget = target.endsWith("/") ? target.slice(0, -1) : target;
     assert.ok(
-      files.has(`${prefix}${target}`),
-      `npm tarball must ship ${prefix}${target} because the scaffold README links it`,
+      [...files].some(
+        (entry) => entry === `${prefix}${tarballTarget}` || entry.startsWith(`${prefix}${tarballTarget}/`),
+      ),
+      `npm tarball must ship ${prefix}${tarballTarget} because the scaffold README links it`,
     );
   }
 });
@@ -165,19 +170,19 @@ test("G2 scans the pre-sync scaffold README alongside the synced template docs",
 // which is exactly how a README link survives sync and 404s on npm.
 const SYNTHETIC_TARBALL = new Set(["template/README.md", "template/docs/shipped.md"]);
 
-function syntheticReadme(t, body) {
+function syntheticReadme(t, body, documentPath = "README.md") {
   const root = mkdtempSync(join(tmpdir(), "package-docs-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "docs"), { recursive: true });
   writeFileSync(join(root, "docs", "shipped.md"), "# shipped\n");
   writeFileSync(join(root, "docs", "unshipped.md"), "# on disk, absent from the tarball\n");
-  writeFileSync(join(root, "README.md"), body);
+  writeFileSync(join(root, documentPath), body);
   return [
     {
-      path: join(root, "README.md"),
+      path: join(root, documentPath),
       root,
       label: "scaffold/package-readme.md",
-      tarballPath: "template/README.md",
+      tarballPath: `template/${documentPath}`,
     },
   ];
 }
@@ -207,6 +212,30 @@ test("G2 accepts scaffold README links the npm tarball ships", (t) => {
   const markdown = syntheticReadme(t, "[usage](docs/shipped.md#anchor)\n[docs](docs)\n");
   assert.doesNotThrow(() =>
     checkMarkdownTarballLinks({ files: SYNTHETIC_TARBALL, prefix: "template/", markdown }),
+  );
+});
+
+test("G2 accepts a link to the package root from a nested document", (t) => {
+  // `../` from `docs/examples.md` resolves to the package root, whose tarball prefix is
+  // `template/`. Building `template//` there would match nothing and reject a shipped root.
+  const markdown = syntheticReadme(t, "[root](../)\n", "docs/examples.md");
+  assert.doesNotThrow(() =>
+    checkMarkdownTarballLinks({
+      files: new Set(["template/README.md", "template/docs/shipped.md", "template/docs/examples.md"]),
+      prefix: "template/",
+      markdown,
+    }),
+  );
+});
+
+test("G2 accepts a directory link whose contents ship even without the directory entry", (t) => {
+  const markdown = syntheticReadme(t, "[docs](docs)\n");
+  assert.doesNotThrow(() =>
+    checkMarkdownTarballLinks({
+      files: new Set(["template/README.md", "template/docs/shipped.md"]),
+      prefix: "template/",
+      markdown,
+    }),
   );
 });
 
