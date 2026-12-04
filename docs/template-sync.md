@@ -60,6 +60,15 @@ The synced `template/package.json` has monorepo-only fields removed (`workspaces
 `npm run ci` runs typecheck, `sync:template`, the full test suite, `npm run smoke:pi`, `review:guardrails`, the `create-pi-extension` pack check, and `tests/sync-template.test.mjs`.
 `npm run smoke:pi` is an offline RPC smoke check in the pinned Pi host; it does not cover interactive use or model-backed behavior.
 
+## README link guard
+
+`review:guardrails` fails when a scaffolded package's markdown links a path the
+`create-pi-extension` tarball does not ship. It scans the pre-sync
+[`scaffold/package-readme.md`](../scaffold/package-readme.md) as well as the synced
+`template/README.md` and `template/docs/**`, comparing against `npm pack --dry-run --json`
+rather than the hand-maintained `files` array, so a bad link names the file you edited
+instead of surfacing later as a template sync mismatch.
+
 ## See also
 
 - [`docs/template-sync-checklist.md`](template-sync-checklist.md) — maintainer checklist before publishing the CLI

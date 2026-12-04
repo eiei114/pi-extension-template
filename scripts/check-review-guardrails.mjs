@@ -53,7 +53,7 @@ function runNpm(args) {
   });
 }
 
-function packedFiles() {
+export function packedFiles() {
   const target = releaseTarget();
   const output = runNpm(target.args);
   const result = JSON.parse(output);
@@ -90,26 +90,83 @@ function checkReleaseState() {
   }
 }
 
-function checkPackageDocs() {
-  const { files, prefix } = packedFiles();
-  const sourceRoot = prefix ? join(ROOT, "packages", "create-pi-extension", "template") : ROOT;
-  const markdown = [join(sourceRoot, "README.md"), ...walkMarkdown(join(sourceRoot, "docs"))].filter(existsSync);
+/**
+ * Single owner of "a scaffolded package's markdown may only link files the npm tarball ships".
+ *
+ * @param files packed tarball paths, exactly as `npm pack --dry-run --json` reports them
+ * @param prefix tarball prefix for `root`-relative paths (`template/` in this monorepo)
+ * @param markdown documents to scan, each `{ path, root, label, tarballPath, linkRoot? }` where
+ *   `path` is the document, `root` is the directory tarball paths are relative to, `label` names
+ *   the document in failures, and `tarballPath` is where the document itself ships. Links resolve
+ *   against the document's own directory unless `linkRoot` overrides it: the pre-sync
+ *   `scaffold/package-readme.md` is written as the package root README, so its links resolve
+ *   against the repository root.
+ */
+export function checkMarkdownTarballLinks({ files, prefix, markdown }) {
   for (const source of markdown) {
-    const sourceRelative = toPosix(relative(sourceRoot, source));
-    assert.ok(files.has(`${prefix}${sourceRelative}`), `${sourceRelative} is documented but absent from npm tarball`);
-    const content = readFileSync(source, "utf8");
+    assert.ok(files.has(source.tarballPath), `${source.label} is documented but absent from npm tarball`);
+    const linkRoot = source.linkRoot ?? dirname(source.path);
+    const content = readFileSync(source.path, "utf8");
     for (const match of content.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
       const target = match[1].split("#", 1)[0].trim();
       if (!target || /^(?:https?:|mailto:|npm:)/.test(target)) continue;
-      const resolved = resolve(dirname(source), decodeURIComponent(target));
+      const resolved = resolve(linkRoot, decodeURIComponent(target));
       if (!existsSync(resolved)) {
-        throw new Error(`${sourceRelative} references missing file ${target}`);
+        throw new Error(`${source.label} references missing file ${target}`);
       }
-      if (!statSync(resolved).isFile()) continue;
-      const targetRelative = toPosix(relative(sourceRoot, resolved));
-      assert.ok(files.has(`${prefix}${targetRelative}`), `${sourceRelative} references ${targetRelative}, but npm tarball omits it`);
+      const targetRelative = toPosix(relative(source.root, resolved));
+      if (statSync(resolved).isDirectory()) {
+        // A directory anchor used to be skipped, so a link to `docs/` never reached the tarball check.
+        // A link to the package root itself (`../` from a nested doc) has an empty targetRelative:
+        // `template//` would match nothing, so use the bare prefix for that one case.
+        const directoryPrefix = targetRelative ? `${prefix}${targetRelative}/` : prefix;
+        assert.ok(
+          directoryPrefix === prefix
+            ? [...files].some((entry) => entry.startsWith(prefix))
+            : [...files].some((entry) => entry.startsWith(directoryPrefix)),
+          `${source.label} references directory ${target}, but npm tarball omits ${directoryPrefix}`,
+        );
+        continue;
+      }
+      const tarballPath = `${prefix}${targetRelative}`;
+      assert.ok(files.has(tarballPath), `${source.label} references ${target}, but npm tarball omits ${tarballPath}`);
     }
   }
+}
+
+/**
+ * Markdown G2 scans: the synced template README and docs, plus the pre-sync
+ * `scaffold/package-readme.md` source. Scanning the source names the file the author edited
+ * instead of only failing later, once `sync:template` has copied it to `template/README.md`.
+ */
+export function packageDocsSources(prefix) {
+  const sourceRoot = prefix ? join(ROOT, "packages", "create-pi-extension", "template") : ROOT;
+  const sources = [join(sourceRoot, "README.md"), ...walkMarkdown(join(sourceRoot, "docs"))]
+    .filter(existsSync)
+    .map((path) => ({
+      path,
+      root: sourceRoot,
+      label: toPosix(relative(ROOT, path)),
+      tarballPath: `${prefix}${toPosix(relative(sourceRoot, path))}`,
+    }));
+
+  const scaffoldReadme = join(ROOT, "scaffold", "package-readme.md");
+  if (prefix && existsSync(scaffoldReadme)) {
+    sources.unshift({
+      path: scaffoldReadme,
+      root: ROOT,
+      linkRoot: ROOT,
+      label: toPosix(relative(ROOT, scaffoldReadme)),
+      tarballPath: `${prefix}README.md`,
+    });
+  }
+
+  return sources;
+}
+
+function checkPackageDocs() {
+  const { files, prefix } = packedFiles();
+  checkMarkdownTarballLinks({ files, prefix, markdown: packageDocsSources(prefix) });
 }
 
 function splitLines(content) {
