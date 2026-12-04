@@ -45,7 +45,7 @@ Scaffold a new project with the published CLI:
 bunx create-pi-extension@latest my-pi-package
 ```
 
-The CLI copies the bundled template, replaces placeholders, and removes bootstrap docs. By default, it then runs `git init` followed by `bun install` in the new directory, so have Git and Bun available on your `PATH`. Follow the [CLI setup checklist](docs/template-checklist.md#primary-path-create-pi-extension-recommended) to finish setup.
+The CLI copies the bundled template, replaces placeholders, and removes bootstrap docs. By default, it then runs `git init` followed by `npm install` in the new directory, so have Git and Node.js (for `npm`) available on your `PATH`. `npm install` writes the `package-lock.json` that the generated `.github/workflows/ci.yml` installs from with `npm ci`, so commit it. Follow the [CLI setup checklist](docs/template-checklist.md#primary-path-create-pi-extension-recommended) to finish setup.
 
 To skip those commands on a new scaffold, set `CREATE_PI_EXTENSION_SKIP_POST_SETUP=1` (see the [PowerShell example and recovery steps](docs/template-checklist.md#scaffold-post-setup)). If only post-setup failed, keep the generated files and finish setup inside the new directory instead of rerunning the scaffolder.
 

@@ -34,6 +34,17 @@ These rules apply when building the bundle. Later, when the CLI creates a new
 project from that bundle, it removes any bootstrap docs still present in the
 generated project. That cleanup is separate from the sync exclusions.
 
+## Lockfiles
+
+The bundle ships no lockfile. This repository's `package-lock.json` resolves the
+`packages/*` workspaces, so it does not describe a generated standalone package.
+Instead, the CLI's post-setup runs `npm install` in the new project and writes a
+`package-lock.json` there; that is the lockfile the bundled
+`.github/workflows/ci.yml` installs from with `npm ci` behind `cache: npm`.
+`tests/sync-template.test.mjs` fails if the bundled workflow's install step and
+the lockfile post-setup writes stop agreeing, so changing either side needs the
+other.
+
 ## Package versions
 
 The generated template keeps the version in the root `package.json`. The published

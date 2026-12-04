@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { POST_SETUP_LOCKFILE } from "../packages/create-pi-extension/src/scaffold.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TEMPLATE_ROOT = join(ROOT, "packages", "create-pi-extension", "template");
@@ -41,6 +42,24 @@ const STANDARD_HEADINGS = [
 
 function templatePath(...segments) {
   return join(TEMPLATE_ROOT, ...segments);
+}
+
+// Lockfiles a generated project can actually commit: the bundle ships none of them today,
+// so `runPostSetup` decides the route. Keep in sync with scripts/sync-template.ts.
+const BUNDLE_LOCKFILES = ["package-lock.json", "bun.lock", "bun.lockb"];
+
+function availableLockfiles() {
+  const lockfiles = new Set(BUNDLE_LOCKFILES.filter((name) => existsSync(templatePath(name))));
+  lockfiles.add(POST_SETUP_LOCKFILE);
+  return lockfiles;
+}
+
+function gitignoredNames(gitignore) {
+  return gitignore
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"))
+    .map((line) => line.replace(/^\/+|\/+$/g, ""));
 }
 
 test("synced template contains expected scaffold files", () => {
@@ -117,6 +136,41 @@ test("synced template package.json is standalone", () => {
   assert.equal(templatePackageJson.scripts?.["pack:check"], "npm pack --dry-run");
   assert.equal(templatePackageJson.scripts?.["review:guardrails"], "node scripts/check-review-guardrails.mjs");
   assert.match(templatePackageJson.scripts?.ci, /npm run review:guardrails/);
+});
+
+test("bundled CI workflow installs from the lockfile the scaffold actually writes", () => {
+  const workflow = readFileSync(templatePath(".github", "workflows", "ci.yml"), "utf8");
+  const available = availableLockfiles();
+  const ignored = gitignoredNames(readFileSync(templatePath(".gitignore"), "utf8"));
+
+  const installsFromNpmLockfile = /^\s*-\s*run:\s*npm ci\s*$/m.test(workflow);
+  const installsFromBunLockfile = /^\s*-\s*run:\s*bun install\b.*--frozen-lockfile/m.test(workflow);
+  const requestsNpmCache = /^\s*cache:\s*["']?npm\b/m.test(workflow);
+
+  assert.ok(
+    installsFromNpmLockfile || installsFromBunLockfile,
+    "bundled CI must install from a lockfile so a clean cache still reproduces the dependency tree",
+  );
+
+  // `actions/setup-node` fails outright when `cache: npm` has no npm lockfile to hash, and
+  // `npm ci` refuses to run without one, so each install step needs a committable lockfile.
+  const requirements = [
+    { step: "npm ci", when: installsFromNpmLockfile, lockfiles: ["package-lock.json"] },
+    { step: "cache: npm", when: requestsNpmCache, lockfiles: ["package-lock.json"] },
+    { step: "bun install --frozen-lockfile", when: installsFromBunLockfile, lockfiles: ["bun.lock", "bun.lockb"] },
+  ];
+
+  for (const { step, when, lockfiles } of requirements) {
+    if (!when) continue;
+    assert.ok(
+      lockfiles.some((name) => available.has(name)),
+      `bundled CI step \`${step}\` needs ${lockfiles.join(" or ")}, but the bundle ships none of them and post-setup writes ${POST_SETUP_LOCKFILE}`,
+    );
+    assert.ok(
+      lockfiles.some((name) => !ignored.includes(name)),
+      `bundled .gitignore must not exclude every lockfile \`${step}\` reads (${lockfiles.join(", ")})`,
+    );
+  }
 });
 
 test("synced template README comes from scaffold source", () => {

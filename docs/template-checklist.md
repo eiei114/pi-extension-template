@@ -6,10 +6,13 @@
 
 ### Primary path: `create-pi-extension` (recommended)
 
-CLI は placeholder を置換し、bootstrap doc を削除する。その後、デフォルトでは生成先ディレクトリで `git init` → `bun install` の順に実行する。通常は Git と Bun を `PATH` に用意しておく。
+CLI は placeholder を置換し、bootstrap doc を削除する。その後、デフォルトでは生成先ディレクトリで `git init` → `npm install` の順に実行する。通常は Git と Node.js（`npm`）を `PATH` に用意しておく。
+
+`npm install` が書く `package-lock.json` を必ず commit する。生成先の `.github/workflows/ci.yml` は `actions/setup-node` の `cache: npm` と `npm ci` で依存関係をインストールするため、npm lockfile がないと初回 CI は clean cache から失敗する。
 
 - [ ] `bunx create-pi-extension@latest <package-name>` でプロジェクトを生成する
 - [ ] 後処理をスキップした、または後処理だけ失敗した場合は [Scaffold post-setup](#scaffold-post-setup) に従う
+- [ ] 生成された `package-lock.json` を commit する（`.gitignore` に入れない）
 - [ ] CLI の next steps（`npm run ci` など）に従う
 - [ ] 下記 **Recommended flow** の Vault / PRD / Issues フローに入る
 - [ ] README / feature list / quick start をプロジェクト向けに更新する
@@ -19,7 +22,7 @@ CLI はローカルファイルの placeholder を置換する。GitHub 上で�
 
 #### Scaffold post-setup
 
-新規生成時に `CREATE_PI_EXTENSION_SKIP_POST_SETUP=1` を設定すると、ファイルは生成されるが `git init` と `bun install` はどちらも実行されない。`--yes` は質問にデフォルト値で回答するためのオプションであり、後処理はスキップしない。
+新規生成時に `CREATE_PI_EXTENSION_SKIP_POST_SETUP=1` を設定すると、ファイルは生成されるが `git init` と `npm install` はどちらも実行されない。`--yes` は質問にデフォルト値で回答するためのオプションであり、後処理はスキップしない。
 
 PowerShell の例（生成先の親ディレクトリで実行）:
 
@@ -32,15 +35,15 @@ try {
 }
 ```
 
-後処理だけが失敗した場合、生成済みファイルは残る。CLI は空でない同名ディレクトリへの再生成を拒否するので、生成し直さず、失敗原因（Git や Bun が `PATH` にない、依存関係の取得に失敗した、など）を解消してから生成先で残りの作業を行う。
+後処理だけが失敗した場合、生成済みファイルは残る。CLI は空でない同名ディレクトリへの再生成を拒否するので、生成し直さず、失敗原因（Git や npm が `PATH` にない、依存関係の取得に失敗した、など）を解消してから生成先で残りの作業を行う。
 
 ```powershell
 Set-Location my-pi-package
 git init      # このディレクトリでまだ成功していない場合（未実行・失敗を含む）
-bun install
+npm install
 ```
 
-`git init` に失敗していた場合は、原因を解消したあと再実行し、成功してから `bun install` に進む。`git init` が成功済みの場合だけ、`bun install` から再開する。後処理をスキップした場合は、セットアップを完了するときに両方を順に実行する。完了したら上のチェックリストに戻る。
+`git init` に失敗していた場合は、原因を解消したあと再実行し、成功してから `npm install` に進む。`git init` が成功済みの場合だけ、`npm install` から再開する。後処理をスキップした場合は、セットアップを完了するときに両方を順に実行する。`npm install` が `package-lock.json` を書かない設定（`.npmrc` の `package-lock=false` など）では CLI がエラーになるので、設定を戻してから再実行する。完了したら上のチェックリストに戻る。
 
 #### 非対話実行の author
 
@@ -74,7 +77,7 @@ try {
   元 repo の全ブランチを含めたい場合は `--include-all-branches` を追加する。
 
 - [ ] clone 先で package 向けの標準 README を配置する。macOS/Linux: `cd my-pi-package && cp scaffold/package-readme.md README.md`。Windows PowerShell: `Set-Location my-pi-package; Copy-Item scaffold/package-readme.md README.md -Force`。
-- [ ] clone 先で `npm install` を実行する。
+- [ ] clone 先で `npm install` を実行し、書き換わった `package-lock.json` を commit する。テンプレート元 repo の monorepo 用 lockfile がそのまま残ると、`npm ci` を使う CI が clean cache からインストールできない。
 - [ ] [Repository](#repository) から [Before first release](#before-first-release) までの生成先向けの項目を確認し、placeholder の置換と [post-generation cleanup](#post-generation-cleanup-delete-or-merge-template-setup-docs) を済ませる。
 - [ ] `npm run ci` を実行する。
 - [ ] 自分のパッケージを公開する場合は、コピー後の `README.md` の **Release** 節に従う。
@@ -190,6 +193,7 @@ try {
 
 生成先のパッケージを公開する手順は、生成先の `README.md` の **Release** 節を参照する。
 
+- [ ] `package-lock.json` が commit 済みで、CI が `npm ci`（`cache: npm`）で clean cache からインストールできる
 - [ ] サンプルコードを実機 Pi でロードする
 - [ ] `pi install git:github.com/OWNER/REPO` を試す
 - [ ] `pi -e .` を試す

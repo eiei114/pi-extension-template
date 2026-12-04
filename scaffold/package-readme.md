@@ -94,6 +94,10 @@ npm install
 npm run ci
 ```
 
+`npm install` writes `package-lock.json`. Commit it: CI (`.github/workflows/ci.yml`)
+installs with `npm ci` behind `actions/setup-node`'s `cache: npm`, and both need that
+lockfile to work from a clean cache. Do not add it to `.gitignore`.
+
 ## Development flow
 
 Use this default flow when building a new Pi extension OSS project from this template:
