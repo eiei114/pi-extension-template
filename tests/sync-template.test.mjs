@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { POST_SETUP_LOCKFILE } from "../packages/create-pi-extension/src/scaffold.mjs";
+import {
+  checkMarkdownTarballLinks,
+  packageDocsSources,
+  packedFiles,
+} from "../scripts/check-review-guardrails.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TEMPLATE_ROOT = join(ROOT, "packages", "create-pi-extension", "template");
@@ -62,6 +68,14 @@ function gitignoredNames(gitignore) {
     .map((line) => line.replace(/^\/+|\/+$/g, ""));
 }
 
+// `npm pack --dry-run --json` is the authoritative tarball listing; run it once per suite.
+let packed;
+
+function packedTarball() {
+  packed ??= packedFiles();
+  return packed;
+}
+
 test("synced template contains expected scaffold files", () => {
   for (const relativePath of [
     "package.json",
@@ -111,6 +125,7 @@ test("synced template test script only references files that exist", () => {
 test("template publishes every file the scaffold README links", () => {
   const templatePackageJson = JSON.parse(readFileSync(templatePath("package.json"), "utf8"));
   const scaffoldReadme = readFileSync(templatePath("README.md"), "utf8");
+  const { files, prefix } = packedTarball();
   const published = templatePackageJson.files.map((entry) => entry.replace(/^\.\//, ""));
   const isPublished = (target) =>
     published.some(
@@ -124,7 +139,75 @@ test("template publishes every file the scaffold README links", () => {
       isPublished(target),
       `template files must include ${target} because the scaffold README links it`,
     );
+    // The hand-maintained `files` array only means something while it agrees with what npm ships.
+    assert.ok(
+      files.has(`${prefix}${target}`),
+      `npm tarball must ship ${prefix}${target} because the scaffold README links it`,
+    );
   }
+});
+
+test("G2 scans the pre-sync scaffold README alongside the synced template docs", () => {
+  const { prefix } = packedTarball();
+  const labels = packageDocsSources(prefix).map((source) => source.label);
+
+  assert.equal(prefix, "template/");
+  for (const expected of [
+    "scaffold/package-readme.md",
+    "packages/create-pi-extension/template/README.md",
+    "packages/create-pi-extension/template/docs/examples.md",
+  ]) {
+    assert.ok(labels.includes(expected), `G2 must scan ${expected}, scanned: ${labels.join(", ")}`);
+  }
+});
+
+// Planted defects: `docs/unshipped.md` exists on disk but is missing from the packed listing,
+// which is exactly how a README link survives sync and 404s on npm.
+const SYNTHETIC_TARBALL = new Set(["template/README.md", "template/docs/shipped.md"]);
+
+function syntheticReadme(t, body) {
+  const root = mkdtempSync(join(tmpdir(), "package-docs-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "docs"), { recursive: true });
+  writeFileSync(join(root, "docs", "shipped.md"), "# shipped\n");
+  writeFileSync(join(root, "docs", "unshipped.md"), "# on disk, absent from the tarball\n");
+  writeFileSync(join(root, "README.md"), body);
+  return [
+    {
+      path: join(root, "README.md"),
+      root,
+      label: "scaffold/package-readme.md",
+      tarballPath: "template/README.md",
+    },
+  ];
+}
+
+test("G2 rejects a scaffold README link the npm tarball drops", (t) => {
+  const markdown = syntheticReadme(t, "[usage](docs/unshipped.md)\n");
+  assert.throws(
+    () => checkMarkdownTarballLinks({ files: SYNTHETIC_TARBALL, prefix: "template/", markdown }),
+    /scaffold\/package-readme\.md references docs\/unshipped\.md, but npm tarball omits template\/docs\/unshipped\.md/,
+  );
+});
+
+test("G2 rejects a directory link whose contents the npm tarball drops", (t) => {
+  const markdown = syntheticReadme(t, "[docs](docs)\n");
+  assert.throws(
+    () =>
+      checkMarkdownTarballLinks({
+        files: new Set(["template/README.md"]),
+        prefix: "template/",
+        markdown,
+      }),
+    /scaffold\/package-readme\.md references directory docs, but npm tarball omits template\/docs\//,
+  );
+});
+
+test("G2 accepts scaffold README links the npm tarball ships", (t) => {
+  const markdown = syntheticReadme(t, "[usage](docs/shipped.md#anchor)\n[docs](docs)\n");
+  assert.doesNotThrow(() =>
+    checkMarkdownTarballLinks({ files: SYNTHETIC_TARBALL, prefix: "template/", markdown }),
+  );
 });
 
 test("synced template package.json is standalone", () => {
