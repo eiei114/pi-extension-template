@@ -55,6 +55,16 @@ sync does not change it. The release workflows use the CLI workspace version.
 
 The synced `template/package.json` has monorepo-only fields removed (`workspaces`, `sync:template` script) so the bundled template stays a standalone Pi package.
 
+## SDK pin guard
+
+After the cleanup, sync asserts that every `@earendil-works/*` devDependency in
+the bundled `package.json` equals the root pin, and fails naming both versions
+when they disagree. A root-only SDK bump (for example a Dependabot PR that
+never ran sync) can therefore not publish a CLI whose bundle pins an older SDK.
+The root devDependency set is exact-pinned by convention (ROADMAP.md §7
+"Dependency pins"); `tests/sync-template.test.mjs` proves the guard with a
+planted mismatch.
+
 ## CI check
 
 `npm run ci` runs typecheck, `sync:template`, the full test suite, `npm run smoke:pi`, `review:guardrails`, the `create-pi-extension` pack check, and `tests/sync-template.test.mjs`.

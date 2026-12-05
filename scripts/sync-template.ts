@@ -111,6 +111,31 @@ function stripMonorepoFields(packageJsonPath: string): void {
   writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
 }
 
+// The published CLI must ship the same SDK pins the template develops against: a root-only
+// bump (e.g. a Dependabot PR that never ran sync:template) would otherwise publish a bundle
+// that silently pins an older SDK than the repository advertises.
+export function assertBundledSdkPins(
+  bundledPackageJsonPath: string,
+  rootPackageJsonPath: string = join(ROOT, "package.json"),
+): void {
+  const rootDev = (JSON.parse(readFileSync(rootPackageJsonPath, "utf8")).devDependencies ??
+    {}) as Record<string, string>;
+  const bundledDev = (JSON.parse(readFileSync(bundledPackageJsonPath, "utf8")).devDependencies ??
+    {}) as Record<string, string>;
+  const sdkNames = new Set(
+    [...Object.keys(rootDev), ...Object.keys(bundledDev)].filter((name) =>
+      name.startsWith("@earendil-works/"),
+    ),
+  );
+  for (const name of sdkNames) {
+    if (rootDev[name] !== bundledDev[name]) {
+      throw new Error(
+        `Bundled template devDependency ${name} is ${bundledDev[name] ?? "(missing)"} but the root pins ${rootDev[name] ?? "(missing)"}; run \`npm run sync:template\` so the published CLI ships the root SDK pins.`,
+      );
+    }
+  }
+}
+
 function main(): void {
   if (existsSync(TEMPLATE_DEST)) {
     rmSync(TEMPLATE_DEST, { recursive: true, force: true });
@@ -123,6 +148,7 @@ function main(): void {
   }
   copyFileSync(PACKAGE_README, join(TEMPLATE_DEST, "README.md"));
   stripMonorepoFields(join(TEMPLATE_DEST, "package.json"));
+  assertBundledSdkPins(join(TEMPLATE_DEST, "package.json"));
 
   const fileCount = countFiles(TEMPLATE_DEST);
   console.log(
@@ -143,4 +169,7 @@ function countFiles(directory: string): number {
   return count;
 }
 
-main();
+// Only run the sync when executed directly; tests import assertBundledSdkPins.
+if (import.meta.main) {
+  main();
+}

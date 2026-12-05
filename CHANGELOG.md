@@ -6,6 +6,16 @@ This project follows semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-05
+
+### Fixed
+
+- The bundled template's devDependency set is now fully exact-pinned: `typebox` moves from `latest` to `1.3.27` (the version already installed and pinned by `pi-coding-agent` 1.7.0), and `@types/node` (`26.6.11`) and `typescript` (`7.0.2`) lose their carets. A project scaffolded today and next week now installs and typechecks identically; the policy is recorded in `ROADMAP.md` §7 "Dependency pins". `@earendil-works/*` peer ranges stay `"*"` and no runtime dependency is added.
+
+### Added
+
+- `scripts/sync-template.ts` fails after `stripMonorepoFields` when a bundled `@earendil-works/*` devDependency disagrees with the root pin, naming both versions, so a root-only SDK bump cannot publish a CLI whose bundle pins an older SDK. `tests/sync-template.test.mjs` proves the guard with a planted mismatch and asserts the synced bundle's devDependencies equal the root's exactly; `docs/template-sync.md` documents the guard.
+
 ## [0.3.7] - 2026-12-05
 
 ### Fixed
