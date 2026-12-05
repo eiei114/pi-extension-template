@@ -10,6 +10,7 @@ import {
   packageDocsSources,
   packedFiles,
 } from "../scripts/check-review-guardrails.mjs";
+import { runBunLoader } from "./fixtures/extension-entrypoints/run-loader.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TEMPLATE_ROOT = join(ROOT, "packages", "create-pi-extension", "template");
@@ -248,6 +249,54 @@ test("synced template package.json is standalone", () => {
   assert.equal(templatePackageJson.scripts?.["pack:check"], "npm pack --dry-run");
   assert.equal(templatePackageJson.scripts?.["review:guardrails"], "node scripts/check-review-guardrails.mjs");
   assert.match(templatePackageJson.scripts?.ci, /npm run review:guardrails/);
+});
+
+test("bundled template devDependency pins match the root exactly", () => {
+  const rootPackageJson = JSON.parse(readFileSync(ROOT_PACKAGE_JSON, "utf8"));
+  const templatePackageJson = JSON.parse(readFileSync(templatePath("package.json"), "utf8"));
+  // typebox must be an exact pin so two scaffolds on the same day resolve the same TypeBox;
+  // the whole devDependency set is pinned (see ROADMAP.md §7 "Dependency pins").
+  assert.match(rootPackageJson.devDependencies.typebox, /^\d+\.\d+\.\d+$/);
+  assert.deepStrictEqual(templatePackageJson.devDependencies, rootPackageJson.devDependencies);
+});
+
+// Run scripts/sync-template.ts's exported guard under Bun against a planted package.json.
+// Keep Bun input in a file: Windows shim/batch launchers reject multiline --eval argv.
+function runSdkPinGuard(t, bundledPackageJson) {
+  const dir = mkdtempSync(join(tmpdir(), "sdk-pin-guard-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "package.json"), `${JSON.stringify(bundledPackageJson, null, 2)}\n`);
+  const syncScript = join(ROOT, "scripts", "sync-template.ts");
+  const probe = join(dir, "run-guard.mjs");
+  writeFileSync(
+    probe,
+    [
+      `import { fileURLToPath, pathToFileURL } from "node:url";`,
+      `const { assertBundledSdkPins } = await import(pathToFileURL(${JSON.stringify(syncScript)}).href);`,
+      `assertBundledSdkPins(fileURLToPath(new URL("./package.json", import.meta.url)));`,
+    ].join("\n"),
+  );
+  return runBunLoader({ cwd: ROOT, loader: probe });
+}
+
+test("sync guard fails when a bundled SDK pin drifts from the root pin", (t) => {
+  const rootPackageJson = JSON.parse(readFileSync(ROOT_PACKAGE_JSON, "utf8"));
+  const drifted = JSON.parse(readFileSync(templatePath("package.json"), "utf8"));
+  drifted.devDependencies["@earendil-works/pi-ai"] = "0.0.1";
+
+  const result = runSdkPinGuard(t, drifted);
+
+  assert.notEqual(result.status, 0, "planted SDK pin drift must fail the guard");
+  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+  assert.match(output, /@earendil-works\/pi-ai/);
+  assert.match(output, /0\.0\.1/);
+  const rootPin = rootPackageJson.devDependencies["@earendil-works/pi-ai"];
+  assert.ok(output.includes(rootPin), `guard failure must name the root pin ${rootPin}: ${output}`);
+});
+
+test("sync guard accepts the synced bundle's SDK pins", (t) => {
+  const result = runSdkPinGuard(t, JSON.parse(readFileSync(templatePath("package.json"), "utf8")));
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 
 test("bundled CI workflow installs from the lockfile the scaffold actually writes", () => {

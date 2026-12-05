@@ -215,6 +215,18 @@ it through and move the detail into the relevant release section above.
 
 ## 7. Conventions
 
+- **Dependency pins:** every root `devDependency` is an exact pin — the
+  `@earendil-works/*` SDK set, `typebox`, `@types/node` and `typescript`. A
+  scaffolded project must install and typecheck identically today and next
+  week ("examples that compile and run today"), so nothing floats: `latest`
+  or caret ranges would let TypeBox majors or typecheck behavior change
+  between two installs on the same day (`pi-oss-version-bump-rules`: pin when
+  reproducibility matters). `scripts/sync-template.ts` fails when a bundled
+  `@earendil-works/*` devDependency disagrees with the root pin, so a
+  root-only bump cannot publish a stale bundle. Dependabot owns routine
+  bumps; run `npm run sync:template` in the same PR. `peerDependencies` stay
+  `"*"` — scaffolded packages consume the host's SDK, the exact pins are
+  dev/test only.
 - **Versioning:** `packages/create-pi-extension/package.json` is the published
   CLI version and release source. The private root version belongs to generated
   template projects and is not bumped for a CLI release. Bump the workspace via
