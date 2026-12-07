@@ -10,7 +10,7 @@ This project follows semantic versioning.
 
 ### Fixed
 
-- `create-pi-extension` no longer invents a placeholder GitHub owner when neither `git config github.user` nor a slugifiable `git config user.name` resolves one (for example, a `user.name` without ASCII characters). Non-interactive runs (`--yes`/`-y`, `CREATE_PI_EXTENSION_YES=1`) now fail with exit code 1 before creating any directory, naming both fixes: set `git config --global github.user <login>`, or run interactively and answer the `GitHub owner/repo` prompt. A configured `github.user` keeps being used unchanged, and in interactive mode the unresolved `GitHub owner/repo` prompt starts empty instead of pre-filled with the placeholder owner.
+- `create-pi-extension` no longer invents a placeholder GitHub owner when neither `git config github.user` nor a slugifiable `git config user.name` resolves one (for example, a `user.name` without ASCII characters). Non-interactive runs (`--yes`/`-y`, `CREATE_PI_EXTENSION_YES=1`) now fail with exit code 1 before creating any directory, naming both fixes: set `git config --global github.user <login>`, or rerun in a terminal without `--yes` and with `CREATE_PI_EXTENSION_YES` unset and answer the `GitHub owner/repo` prompt. A configured `github.user` keeps being used unchanged, and in interactive mode the unresolved `GitHub owner/repo` prompt starts empty instead of pre-filled with the placeholder owner.
 
 ### Added
 

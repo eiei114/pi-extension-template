@@ -87,8 +87,8 @@ async function main() {
   if (!ownerSlug && !isInteractive()) {
     throw new Error(
       "Could not resolve a GitHub owner from git config github.user or user.name. " +
-        "Set one with `git config --global github.user <login>`, or run without --yes " +
-        "in a terminal to answer the GitHub owner/repo prompt.",
+        "Set one with `git config --global github.user <login>`, or rerun in a terminal " +
+        "without --yes and with CREATE_PI_EXTENSION_YES unset to answer the GitHub owner/repo prompt.",
     );
   }
 

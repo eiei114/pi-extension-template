@@ -305,6 +305,7 @@ test("create-pi-extension fails a non-interactive run when no GitHub owner is co
         const stderr = error.stderr.toString();
         assert.match(stderr, /Could not resolve a GitHub owner/);
         assert.match(stderr, /git config --global github\.user/);
+        assert.match(stderr, /CREATE_PI_EXTENSION_YES unset/);
         assert.match(stderr, /GitHub owner\/repo prompt/);
         return true;
       },
@@ -373,6 +374,24 @@ test("assertNoPlaceholders rejects a file containing the your-name owner placeho
       assert.match(error.message, /package\.json/);
       return true;
     });
+
+    // Only the placeholder owner is rejected: a package or repo whose name merely
+    // starts with `your-name` is not an unreplaced placeholder.
+    const allowedRoot = join(tempRoot, "allowed");
+    mkdirSync(allowedRoot, { recursive: true });
+    writeFileSync(
+      join(allowedRoot, "package.json"),
+      `${JSON.stringify(
+        {
+          name: "your-name-tools",
+          repository: { url: "git+https://github.com/fixture-owner/your-name-tools.git" },
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    assert.doesNotThrow(() => assertNoPlaceholders(allowedRoot));
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
