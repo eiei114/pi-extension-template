@@ -6,6 +6,16 @@ This project follows semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-07
+
+### Fixed
+
+- `create-pi-extension` no longer invents a placeholder GitHub owner when neither `git config github.user` nor a slugifiable `git config user.name` resolves one (for example, a `user.name` without ASCII characters). Non-interactive runs (`--yes`/`-y`, `CREATE_PI_EXTENSION_YES=1`) now fail with exit code 1 before creating any directory, naming both fixes: set `git config --global github.user <login>`, or run interactively and answer the `GitHub owner/repo` prompt. A configured `github.user` keeps being used unchanged, and in interactive mode the unresolved `GitHub owner/repo` prompt starts empty instead of pre-filled with the placeholder owner.
+
+### Added
+
+- The scaffold placeholder guard now also rejects the former fallback owner slug, so any path that still produces it fails the scaffold instead of shipping a manifest whose `repository`, `bugs` and `homepage` URLs point at a nonexistent GitHub account. `tests/create-pi-extension-cli.test.mjs` covers the unresolved-owner failures (missing identity and non-ASCII `user.name`), the configured `github.user` path, the empty interactive owner prompt and the placeholder rejection; CLI test runs stub `git config` instead of relying on the host's real identity.
+
 ## [0.3.8] - 2026-12-05
 
 ### Fixed

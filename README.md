@@ -57,6 +57,8 @@ bunx create-pi-extension@latest @my-scope/my-pi-tool
 
 For non-interactive scaffolding, add `--yes` (or `-y`) before or after the package name. This accepts the default prompt answers; it does not skip post-setup. Use `--version` (or `-v`) to print the CLI version.
 
+The GitHub owner in the generated repository URLs comes from `git config github.user`, then from a slugified `git config user.name`. When neither resolves an owner (for example, a Git name without ASCII characters), a non-interactive run fails before creating anything: set `git config --global github.user <login>`, or run without `--yes` in a terminal and answer the `GitHub owner/repo` prompt. In interactive mode that prompt starts empty instead of pre-filling the `your-name` placeholder.
+
 The author default for non-interactive runs comes from `git config user.name`, and falls back to `Pi Developer` when Git has no configured name (as on many CI machines). Set `CREATE_PI_EXTENSION_AUTHOR` to supply the author deliberately; it takes precedence over the Git name, and its surrounding whitespace is trimmed before the value is written to `package.json` and `LICENSE`. An unset, empty or whitespace-only value counts as not set and falls back to the Git name, then to `Pi Developer`:
 
 ```bash

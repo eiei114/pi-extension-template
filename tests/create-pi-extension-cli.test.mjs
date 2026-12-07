@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import {
+  assertNoPlaceholders,
   assertOutputDirectoryAvailable,
   BOOTSTRAP_DOC_PATHS,
   resolveOutputDirectory,
@@ -36,11 +37,24 @@ const FIXTURE_OPTIONS = {
   licenseYear: 2026,
 };
 
+// The scaffold resolves the GitHub owner from git config, so CLI runs must not
+// depend on the host's real identity (or on CI having none). Stub a global config
+// per run; individual tests override GIT_CONFIG_GLOBAL to exercise other identities.
+const STUB_GIT_IDENTITY = "[user]\n\tname = Fixture Owner\n[github]\n\tuser = fixture-owner\n";
+
+function writeGitConfig(cwd, name, contents) {
+  const configPath = join(cwd, name);
+  writeFileSync(configPath, contents, "utf8");
+  return configPath;
+}
+
 function runCli(args, cwd, env = {}) {
   const cliEnv = {
     ...process.env,
     CREATE_PI_EXTENSION_SKIP_POST_SETUP: "1",
     CREATE_PI_EXTENSION_AUTHOR: "Test Author",
+    GIT_CONFIG_GLOBAL: writeGitConfig(cwd, "test-gitconfig", STUB_GIT_IDENTITY),
+    GIT_CONFIG_NOSYSTEM: "1",
     ...env,
   };
   if (!Object.hasOwn(env, "CREATE_PI_EXTENSION_YES")) {
@@ -59,6 +73,8 @@ function runCliOnTty(args, cwd, env = {}) {
     ...process.env,
     CREATE_PI_EXTENSION_SKIP_POST_SETUP: "1",
     CREATE_PI_EXTENSION_AUTHOR: "Test Author",
+    GIT_CONFIG_GLOBAL: writeGitConfig(cwd, "test-gitconfig", STUB_GIT_IDENTITY),
+    GIT_CONFIG_NOSYSTEM: "1",
     ...env,
   };
   delete cliEnv.CREATE_PI_EXTENSION_YES;
@@ -85,6 +101,8 @@ test("formatOwnerSlug normalizes git user.name values for GitHub owner defaults"
   assert.equal(formatOwnerSlug("Ada Lovelace"), "ada-lovelace");
   assert.equal(formatOwnerSlug("Mixed Case!"), "mixed-case");
   assert.equal(formatOwnerSlug("already-slug"), "already-slug");
+  assert.equal(formatOwnerSlug("山田 太郎"), "");
+  assert.equal(formatOwnerSlug("!!!"), "");
 });
 
 test("resolveOwnerSlug prefers git owner lookup and otherwise uses fallback", () => {
@@ -261,12 +279,164 @@ test("create-pi-extension trims CREATE_PI_EXTENSION_AUTHOR and falls back when i
 
     runCli(["--yes", "blank-author"], tempRoot, {
       CREATE_PI_EXTENSION_AUTHOR: "   ",
-      GIT_CONFIG_GLOBAL: join(tempRoot, "no-gitconfig"),
+      // No user.name, but a resolvable GitHub owner keeps the non-interactive run valid.
+      GIT_CONFIG_GLOBAL: writeGitConfig(tempRoot, "github-only-gitconfig", "[github]\n\tuser = fixture-owner\n"),
       GIT_CONFIG_NOSYSTEM: "1",
     });
     const blank = readProject(tempRoot, "blank-author");
     assert.equal(blank.packageJson.author, "Pi Developer");
     assertCopyright(blank.license, "Pi Developer");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension fails a non-interactive run when no GitHub owner is configured", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-no-owner-"));
+  try {
+    assert.throws(
+      () =>
+        runCli(["--yes", "no-owner-pkg"], tempRoot, {
+          GIT_CONFIG_GLOBAL: join(tempRoot, "no-gitconfig"),
+          GIT_CONFIG_NOSYSTEM: "1",
+        }),
+      (error) => {
+        assert.equal(error.status, 1);
+        const stderr = error.stderr.toString();
+        assert.match(stderr, /Could not resolve a GitHub owner/);
+        assert.match(stderr, /git config --global github\.user/);
+        assert.match(stderr, /GitHub owner\/repo prompt/);
+        return true;
+      },
+    );
+    assert.equal(existsSync(join(tempRoot, "no-owner-pkg")), false, "failed run must not create the output directory");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension fails a non-interactive run when user.name has no slugifiable ASCII characters", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-nonascii-owner-"));
+  try {
+    assert.throws(
+      () =>
+        runCli(["--yes", "nonascii-owner-pkg"], tempRoot, {
+          GIT_CONFIG_GLOBAL: writeGitConfig(tempRoot, "nonascii-gitconfig", "[user]\n\tname = 山田 太郎\n"),
+          GIT_CONFIG_NOSYSTEM: "1",
+        }),
+      (error) => {
+        assert.equal(error.status, 1);
+        const stderr = error.stderr.toString();
+        assert.match(stderr, /Could not resolve a GitHub owner/);
+        assert.match(stderr, /git config --global github\.user/);
+        assert.match(stderr, /GitHub owner\/repo prompt/);
+        return true;
+      },
+    );
+    assert.equal(existsSync(join(tempRoot, "nonascii-owner-pkg")), false, "failed run must not create the output directory");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension keeps git config github.user as the owner source of truth", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-github-user-"));
+  try {
+    runCli(["--yes", "configured-owner-pkg"], tempRoot, {
+      GIT_CONFIG_GLOBAL: writeGitConfig(
+        tempRoot,
+        "github-user-gitconfig",
+        "[user]\n\tname = Someone Else\n[github]\n\tuser = configured-owner\n",
+      ),
+      GIT_CONFIG_NOSYSTEM: "1",
+    });
+    const { packageJson } = readProject(tempRoot, "configured-owner-pkg");
+    assert.equal(packageJson.repository.url, "git+https://github.com/configured-owner/configured-owner-pkg.git");
+    assert.equal(packageJson.bugs.url, "https://github.com/configured-owner/configured-owner-pkg/issues");
+    assert.equal(packageJson.homepage, "https://github.com/configured-owner/configured-owner-pkg#readme");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("assertNoPlaceholders rejects a file containing the your-name owner placeholder", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-your-name-"));
+  try {
+    const manifestPath = join(tempRoot, "package.json");
+    writeFileSync(
+      manifestPath,
+      `${JSON.stringify({ homepage: "https://github.com/your-name/some-repo#readme" }, null, 2)}\n`,
+      "utf8",
+    );
+    assert.throws(() => assertNoPlaceholders(tempRoot), (error) => {
+      assert.match(error.message, /Unreplaced template placeholders remain/);
+      assert.match(error.message, /package\.json/);
+      return true;
+    });
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension interactive owner prompt starts empty when the owner is unresolved", { timeout: 30_000 }, async () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-interactive-owner-"));
+  try {
+    const cliEnv = {
+      ...process.env,
+      CREATE_PI_EXTENSION_SKIP_POST_SETUP: "1",
+      CREATE_PI_EXTENSION_AUTHOR: "Test Author",
+      GIT_CONFIG_GLOBAL: join(tempRoot, "no-gitconfig"),
+      GIT_CONFIG_NOSYSTEM: "1",
+    };
+    delete cliEnv.CREATE_PI_EXTENSION_YES;
+
+    const child = spawn(process.execPath, ["--import", FAKE_TTY_PRELOAD, CLI, "interactive-owner-pkg"], {
+      cwd: tempRoot,
+      env: cliEnv,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    // clack submits on \r in raw mode. Answer each prompt as it renders: accept the
+    // display name, description and author defaults, then type the owner/repo. A
+    // pre-filled placeholder would corrupt the typed value and fail owner/repo
+    // validation, so the run would time out instead of scaffolding.
+    const steps = [
+      ["Display name", "\r"],
+      ["Description", "\r"],
+      ["Author", "\r"],
+      ["GitHub owner/repo", "typed-owner/interactive-owner-pkg\r"],
+    ];
+    let next = 0;
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+      while (next < steps.length && stdout.includes(steps[next][0])) {
+        child.stdin.write(steps[next][1]);
+        next += 1;
+        if (next === steps.length) {
+          child.stdin.end();
+        }
+      }
+    });
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    const exitCode = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error(`interactive run timed out.\n${stdout}\n${stderr}`));
+      }, 20_000);
+      child.on("error", reject);
+      child.on("exit", (code) => {
+        clearTimeout(timer);
+        resolve(code);
+      });
+    });
+    assert.equal(exitCode, 0, stderr);
+    const { packageJson } = readProject(tempRoot, "interactive-owner-pkg");
+    assert.equal(packageJson.repository.url, "git+https://github.com/typed-owner/interactive-owner-pkg.git");
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
@@ -493,6 +663,8 @@ test("create-pi-extension runs git init and npm install when post-setup is enabl
         ...process.env,
         CREATE_PI_EXTENSION_YES: "1",
         CREATE_PI_EXTENSION_AUTHOR: "Test Author",
+        GIT_CONFIG_GLOBAL: writeGitConfig(tempRoot, "test-gitconfig", STUB_GIT_IDENTITY),
+        GIT_CONFIG_NOSYSTEM: "1",
       },
       encoding: "utf8",
     });
@@ -518,6 +690,8 @@ test("generated project's CI install step succeeds from a clean cache", { timeou
       env: {
         ...process.env,
         CREATE_PI_EXTENSION_AUTHOR: "Test Author",
+        GIT_CONFIG_GLOBAL: writeGitConfig(tempRoot, "test-gitconfig", STUB_GIT_IDENTITY),
+        GIT_CONFIG_NOSYSTEM: "1",
       },
       stdio: "pipe",
     });

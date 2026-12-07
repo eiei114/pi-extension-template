@@ -43,7 +43,10 @@ export function formatOwnerSlug(value) {
   return value
     .toLowerCase()
     .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9-]/g, "");
+    .replace(/[^a-z0-9-]/g, "")
+    // GitHub logins cannot start or end with a hyphen, so a name without ASCII
+    // letters or digits (e.g. 山田 太郎) must slug to "" and count as unresolved.
+    .replace(/^-+|-+$/g, "");
 }
 
 export function defaultGitHubOwner() {
