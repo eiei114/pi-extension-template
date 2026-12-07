@@ -10,7 +10,7 @@ import {
   runPostSetup,
   scaffoldProject,
 } from "./scaffold.mjs";
-import { getGitConfig, parsePackageArg, resolveOwnerSlug } from "./utils.mjs";
+import { getGitConfig, isInteractive, parsePackageArg, resolveOwnerSlug } from "./utils.mjs";
 
 function printHelp(write = console.log) {
   write(`Usage: create-pi-extension [options] <package-name>
@@ -83,7 +83,14 @@ async function main() {
   const outputDir = resolveOutputDirectory(cwd(), directoryName);
   assertOutputDirectoryAvailable(outputDir);
 
-  const ownerSlug = resolveOwnerSlug("your-name");
+  const ownerSlug = resolveOwnerSlug();
+  if (!ownerSlug && !isInteractive()) {
+    throw new Error(
+      "Could not resolve a GitHub owner from git config github.user or user.name. " +
+        "Set one with `git config --global github.user <login>`, or rerun in a terminal " +
+        "without --yes and with CREATE_PI_EXTENSION_YES unset to answer the GitHub owner/repo prompt.",
+    );
+  }
 
   const defaults = {
     displayName: directoryName,
@@ -93,7 +100,7 @@ async function main() {
       getGitConfig("user.name") ||
       "Pi Developer",
     owner: ownerSlug,
-    ownerRepo: `${ownerSlug}/${directoryName}`,
+    ownerRepo: ownerSlug ? `${ownerSlug}/${directoryName}` : "",
     licenseYear: new Date().getFullYear(),
   };
 

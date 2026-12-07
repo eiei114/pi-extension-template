@@ -52,7 +52,8 @@ export async function collectProjectOptions({ packageName, directoryName, defaul
 
   const ownerRepo = await p.text({
     message: "GitHub owner/repo",
-    initialValue: defaultOwnerRepo,
+    // An unresolved owner must come from the user, not a pre-filled placeholder.
+    initialValue: defaultOwnerRepo || undefined,
     validate: (value) => {
       try {
         parseOwnerRepo(String(value));

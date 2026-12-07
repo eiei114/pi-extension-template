@@ -17,7 +17,10 @@ import { getRepositoryMetadata } from "./utils.mjs";
 const PACKAGE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TEMPLATE_ROOT = join(PACKAGE_ROOT, "template");
 
-const PLACEHOLDER_PATTERN = /PACKAGE_NAME|PACKAGE_DISPLAY_NAME|PACKAGE_VERSION|OWNER\/REPO|YOUR_NAME|\bOWNER\b|\bREPO\b/;
+// `your-name` is the former unresolved-owner fallback. Match it only as a whole GitHub
+// owner token, so a package or repo named `your-name-tools` still scaffolds.
+const PLACEHOLDER_PATTERN =
+  /PACKAGE_NAME|PACKAGE_DISPLAY_NAME|PACKAGE_VERSION|OWNER\/REPO|YOUR_NAME|(?<![\w.-])your-name(?![\w.-])|\bOWNER\b|\bREPO\b/;
 
 export const BOOTSTRAP_DOC_PATHS = [
   "docs/github-template.md",
