@@ -10,6 +10,8 @@ import test from "node:test";
 // is why Dependabot ignores typebox version updates (.github/dependabot.yml) and why the
 // pin only moves as part of a coordinated pi-sdk bump.
 const HOST_ENTRY = "node_modules/@earendil-works/pi-coding-agent";
+const ROOT_ENTRY = "node_modules/typebox";
+const NESTED_ENTRY = `${HOST_ENTRY}/node_modules/typebox`;
 const TYPEBOX_ENTRY = /(?:^|\/)node_modules\/typebox$/;
 const BUMPED = "1.4.8"; // the version Dependabot proposed in the closed pull/175
 
@@ -17,26 +19,33 @@ const readJson = (url) => JSON.parse(readFileSync(url, "utf8"));
 const packageJson = readJson(new URL("../package.json", import.meta.url));
 const packageLock = readJson(new URL("../package-lock.json", import.meta.url));
 
-// Expected values come from the committed files, so the guard keeps passing after a
-// coordinated pin move (host pin and root pin change together) and only fails on drift.
+// Committed pins, so the drift fixtures below follow a coordinated pin move instead of
+// hardcoding today's version.
 const ROOT_PIN = packageJson.devDependencies.typebox;
 const HOST_PIN = packageLock.packages[HOST_ENTRY].dependencies.typebox;
-const nested = (path) => `${HOST_ENTRY}/${path}`;
 const inMessage = (value) => value.replaceAll(".", "\\.");
+
+// Single-copy starting point: exactly what `npm ci` resolves on this repository today.
+const installed = () => ({
+  packageJson: {
+    devDependencies: { typebox: ROOT_PIN },
+    peerDependencies: { typebox: "*" },
+  },
+  packageLock: {
+    packages: {
+      [HOST_ENTRY]: {
+        version: packageLock.packages[HOST_ENTRY].version,
+        dependencies: { typebox: HOST_PIN },
+      },
+      [ROOT_ENTRY]: { version: ROOT_PIN },
+    },
+  },
+});
 
 function typeboxCopies(lockfile) {
   return Object.entries(lockfile.packages ?? {})
     .filter(([path]) => TYPEBOX_ENTRY.test(path))
     .map(([path, entry]) => ({ path, version: entry.version }));
-}
-
-function nestedHostCopy(version) {
-  return {
-    version,
-    resolved: `https://registry.npmjs.org/typebox/-/typebox-${version}.tgz`,
-    integrity: "sha512-planted-defect=",
-    dev: true,
-  };
 }
 
 function assertSingleTypeboxCopy({ packageJson, packageLock }) {
@@ -73,66 +82,65 @@ function assertSingleTypeboxCopy({ packageJson, packageLock }) {
 
 test("typebox resolves to one copy pinned by pi-coding-agent", () => {
   assert.doesNotThrow(() => assertSingleTypeboxCopy({ packageJson, packageLock }));
-  assert.equal(ROOT_PIN, HOST_PIN);
+  assert.deepEqual(
+    typeboxCopies(packageLock).map((copy) => `${copy.path}@${copy.version}`),
+    [`${ROOT_ENTRY}@${ROOT_PIN}`],
+  );
 });
 
 test("a bumped root pin installs a second copy and fails closed", () => {
   // The shape of the closed typebox bump: the root entry moves to 1.4.8 and npm nests the
   // host's own copy underneath pi-coding-agent, so the tree holds two TypeBox instances.
-  const bumpedManifest = structuredClone(packageJson);
-  bumpedManifest.devDependencies.typebox = BUMPED;
-  const bumpedLock = structuredClone(packageLock);
-  bumpedLock.packages["node_modules/typebox"].version = BUMPED;
-  bumpedLock.packages[nested("node_modules/typebox")] = nestedHostCopy(HOST_PIN);
+  const bumped = installed();
+  bumped.packageJson.devDependencies.typebox = BUMPED;
+  bumped.packageLock.packages[ROOT_ENTRY].version = BUMPED;
+  bumped.packageLock.packages[NESTED_ENTRY] = { version: HOST_PIN, dev: true };
 
   assert.throws(
-    () => assertSingleTypeboxCopy({ packageJson: bumpedManifest, packageLock: bumpedLock }),
+    () => assertSingleTypeboxCopy(bumped),
     (error) => {
       assert.match(error.message, /exactly one node_modules\/\*\*\/typebox copy/);
-      assert.ok(error.message.includes(`${nested("node_modules/typebox")}@${HOST_PIN}`), error.message);
+      assert.ok(error.message.includes(`${NESTED_ENTRY}@${HOST_PIN}`), error.message);
+      assert.ok(error.message.includes(`${ROOT_ENTRY}@${BUMPED}`), error.message);
       return true;
     },
   );
 });
 
 test("a single hoisted copy that contradicts the host pin still fails closed", () => {
-  const bumpedManifest = structuredClone(packageJson);
-  bumpedManifest.devDependencies.typebox = BUMPED;
-  const bumpedLock = structuredClone(packageLock);
-  bumpedLock.packages["node_modules/typebox"].version = BUMPED;
+  const bumped = installed();
+  bumped.packageJson.devDependencies.typebox = BUMPED;
+  bumped.packageLock.packages[ROOT_ENTRY].version = BUMPED;
 
   assert.throws(
-    () => assertSingleTypeboxCopy({ packageJson: bumpedManifest, packageLock: bumpedLock }),
+    () => assertSingleTypeboxCopy(bumped),
     new RegExp(`must follow the ${inMessage(HOST_ENTRY)} pin ${inMessage(HOST_PIN)}, not ${inMessage(BUMPED)}`),
   );
 });
 
 test("a lockfile that drifts from the root pin fails closed", () => {
-  const driftedLock = structuredClone(packageLock);
-  driftedLock.packages["node_modules/typebox"].version = BUMPED;
+  const drifted = installed();
+  drifted.packageLock.packages[ROOT_ENTRY].version = BUMPED;
 
   assert.throws(
-    () => assertSingleTypeboxCopy({ packageJson, packageLock: driftedLock }),
+    () => assertSingleTypeboxCopy(drifted),
     new RegExp(`must equal the package\\.json pin ${inMessage(ROOT_PIN)}, found ${inMessage(BUMPED)}`),
   );
 });
 
 test("a narrowed typebox peer range fails closed", () => {
-  const narrowedManifest = structuredClone(packageJson);
-  narrowedManifest.peerDependencies.typebox = ROOT_PIN;
+  const narrowed = installed();
+  narrowed.packageJson.peerDependencies.typebox = ROOT_PIN;
 
-  assert.throws(
-    () => assertSingleTypeboxCopy({ packageJson: narrowedManifest, packageLock }),
-    /peerDependencies\.typebox must stay "\*"/,
-  );
+  assert.throws(() => assertSingleTypeboxCopy(narrowed), /peerDependencies\.typebox must stay "\*"/);
 });
 
-test("a lockfile without the host pin fails closed instead of passing silently", () => {
-  const hostlessLock = structuredClone(packageLock);
-  delete hostlessLock.packages[HOST_ENTRY].dependencies.typebox;
+test("a missing host pin fails closed instead of passing silently", () => {
+  const hostless = installed();
+  delete hostless.packageLock.packages[HOST_ENTRY].dependencies.typebox;
 
   assert.throws(
-    () => assertSingleTypeboxCopy({ packageJson, packageLock: hostlessLock }),
+    () => assertSingleTypeboxCopy(hostless),
     /must declare dependencies\.typebox in package-lock\.json/,
   );
 });
