@@ -781,10 +781,12 @@ test("create-pi-extension reports a missing git with the leftover directory and 
 test("create-pi-extension reports a missing npm with the leftover directory and resume steps", () => {
   const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-no-npm-"));
   try {
-    const run = runCliWithFakePostSetup("npm-enoent", "no-npm-pkg", tempRoot);
+    // `npm install` goes through the shell, so a missing npm surfaces as the shell's
+    // `command not found` exit (127) instead of a spawn ENOENT like `git init`.
+    const run = runCliWithFakePostSetup("npm-not-found", "no-npm-pkg", tempRoot);
     const outputDir = join(tempRoot, "no-npm-pkg");
     assert.equal(run.status, 1, run.stderr);
-    assert.match(run.stderr, /Post-setup step `npm install` failed: npm is not on PATH \(ENOENT\)\./);
+    assert.match(run.stderr, /Post-setup step `npm install` failed with exit code 127\./);
     assertKeptDirectoryAndRecovery(run.stderr, outputDir);
     assert.doesNotMatch(run.stdout, /Next steps:|Created /, "a failed run must not claim success");
   } finally {

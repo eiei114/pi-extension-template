@@ -2,7 +2,9 @@
 // create-pi-extension CLI spawns, so post-setup tests never depend on the host's
 // real git or npm binaries. FAKE_POST_SETUP_MODE selects the behavior:
 //   git-enoent    - `git init` throws a spawn ENOENT error (git missing from PATH)
-//   npm-enoent    - `npm install` throws a spawn ENOENT error (npm missing from PATH)
+//   npm-not-found - `npm install` exits 127, the shell's `command not found` status
+//                   (npm missing from PATH; the CLI runs npm through the shell, so a
+//                   missing npm is a non-zero shell exit, not a spawn ENOENT)
 //   install-fails - `npm install` exits non-zero (status 3)
 //   ok            - both steps succeed and the lockfile post-setup checks is written
 // `git config` lookups (owner/author resolution) always answer from fixtures.
@@ -39,8 +41,10 @@ childProcess.execSync = (command, options) => {
   if (command !== "npm install") {
     throw new Error(`fake-post-setup preload: unexpected execSync call: ${command}`);
   }
-  if (mode === "npm-enoent") {
-    throw spawnEnoent("npm");
+  if (mode === "npm-not-found") {
+    // execSync runs `npm install` through the shell, so a missing npm is the shell's
+    // own `command not found` exit (127 in POSIX sh), not a direct-spawn ENOENT.
+    throw Object.assign(new Error("Command failed: npm install"), { status: 127 });
   }
   if (mode === "install-fails") {
     throw Object.assign(new Error("Command failed: npm install"), { status: 3 });
