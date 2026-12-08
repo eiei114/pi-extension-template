@@ -2,12 +2,12 @@
   "schema_version": 1,
   "verification_contract": "pi-sdk-behavior-v2",
   "sdk_versions": {
-    "@earendil-works/pi-agent-core": "1.7.0",
-    "@earendil-works/pi-ai": "1.7.0",
-    "@earendil-works/pi-coding-agent": "1.7.0",
-    "@earendil-works/pi-tui": "1.7.0"
+    "@earendil-works/pi-agent-core": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@earendil-works/pi-tui": "1.8.0"
   },
-  "platform": "win32",
+  "platform": "linux",
   "model_inference": "none; actual Pi extension-handled RPC input",
   "unhandled_errors": 0,
   "extension_load_errors": 0,
@@ -17,12 +17,12 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "{\"type\":\"extension_ui_request\",\"id\":\"dd6db746-1b2c-4fbe-a764-fd04f43f7b61\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}\n{\"type\":\"extension_ui_request\",\"id\":\"614d8a10-717d-4909-a348-992c6d65a82a\",\"method\":\"setStatus\",\"statusKey\":\"template-tui\",\"statusText\":\"dashboard ready\"}\n{\"type\":\"extension_ui_request\",\"id\":\"cbeff93f-45ab-4917-bcaa-8c9ae59c3058\",\"method\":\"setStatus\",\"statusKey\":\"layout\",\"statusText\":\"Pi package layout\"}\n{\"type\":\"extension_ui_request\",\"id\":\"c7f19a1e-1bd6-4a8d-b9e7-c6ec0ea58dd1\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\nWarning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  F:\\multica_workspaces\\dotfield-9ac157d3a1bf\\dot-4494-3d4ce996cf26\\workdir\\pi-extension-template\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\providers.md\n  F:\\multica_workspaces\\dotfield-9ac157d3a1bf\\dot-4494-3d4ce996cf26\\workdir\\pi-extension-template\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\models.md\n",
+      "evidence": "{\"type\":\"extension_ui_request\",\"id\":\"a9000287-8663-49c6-9c81-4f599bc46b0c\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}\n{\"type\":\"extension_ui_request\",\"id\":\"1357fffe-7ad8-4348-95e7-70b2d40edaff\",\"method\":\"setStatus\",\"statusKey\":\"template-tui\",\"statusText\":\"dashboard ready\"}\n{\"type\":\"extension_ui_request\",\"id\":\"c57fd423-5a00-40ff-8200-cd6ede8f0dfb\",\"method\":\"setStatus\",\"statusKey\":\"layout\",\"statusText\":\"Pi package layout\"}\n{\"type\":\"extension_ui_request\",\"id\":\"4d06556a-7641-4f13-95c5-55d3725ddd06\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\nWarning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  /data/pi-extension-template/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  /data/pi-extension-template/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
       "assertions": [
         {
           "id": "extension_registered",
           "expected": "Actual Pi emits the template session-start status",
-          "observed": "{\"type\":\"extension_ui_request\",\"id\":\"dd6db746-1b2c-4fbe-a764-fd04f43f7b61\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}",
+          "observed": "{\"type\":\"extension_ui_request\",\"id\":\"a9000287-8663-49c6-9c81-4f599bc46b0c\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}",
           "passed": true
         }
       ]
@@ -32,12 +32,12 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "{\"type\":\"extension_ui_request\",\"id\":\"0d57b3b8-708a-4034-bb94-c1932099501d\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}\n{\"type\":\"extension_ui_request\",\"id\":\"23e2bcc8-89ff-4e9a-a6ae-80703cbe2134\",\"method\":\"setStatus\",\"statusKey\":\"template-tui\",\"statusText\":\"dashboard ready\"}\n{\"type\":\"extension_ui_request\",\"id\":\"09c0d74a-6523-41c4-97b9-0b872a04618d\",\"method\":\"setStatus\",\"statusKey\":\"layout\",\"statusText\":\"Pi package layout\"}\n{\"type\":\"extension_ui_request\",\"id\":\"9a842bb4-5d08-4052-9d0d-9f641038c75e\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\nWarning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  F:\\multica_workspaces\\dotfield-9ac157d3a1bf\\dot-4494-3d4ce996cf26\\workdir\\pi-extension-template\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\providers.md\n  F:\\multica_workspaces\\dotfield-9ac157d3a1bf\\dot-4494-3d4ce996cf26\\workdir\\pi-extension-template\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\models.md\n",
+      "evidence": "{\"type\":\"extension_ui_request\",\"id\":\"abc8f27a-044c-44a8-a4bf-0fc0b953b72f\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}\n{\"type\":\"extension_ui_request\",\"id\":\"e88a9d35-a800-4b43-b976-b820e8a2570b\",\"method\":\"setStatus\",\"statusKey\":\"template-tui\",\"statusText\":\"dashboard ready\"}\n{\"type\":\"extension_ui_request\",\"id\":\"c180c049-8616-4bdb-b65c-a7e9a52a4232\",\"method\":\"setStatus\",\"statusKey\":\"layout\",\"statusText\":\"Pi package layout\"}\n{\"type\":\"extension_ui_request\",\"id\":\"e9a4bcc4-e104-47c6-bdce-4363d00b7139\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\nWarning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  /data/pi-extension-template/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  /data/pi-extension-template/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
       "assertions": [
         {
           "id": "feature_response",
           "expected": "Template input emits its notification and handled RPC response",
-          "observed": "{\"prompt\":{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}},\"notification\":{\"type\":\"extension_ui_request\",\"id\":\"9a842bb4-5d08-4052-9d0d-9f641038c75e\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}}",
+          "observed": "{\"prompt\":{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}},\"notification\":{\"type\":\"extension_ui_request\",\"id\":\"e9a4bcc4-e104-47c6-bdce-4363d00b7139\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}}",
           "passed": true
         }
       ]
@@ -47,7 +47,7 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "{\"type\":\"extension_ui_request\",\"id\":\"ba9a5a44-cefe-4f97-b466-69a1fd1bc065\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}\n{\"type\":\"extension_ui_request\",\"id\":\"6912ce3e-4b12-435d-a68c-ac12e0d68bf4\",\"method\":\"setStatus\",\"statusKey\":\"template-tui\",\"statusText\":\"dashboard ready\"}\n{\"type\":\"extension_ui_request\",\"id\":\"504164d3-627c-471e-acc8-0580d0c30c85\",\"method\":\"setStatus\",\"statusKey\":\"layout\",\"statusText\":\"Pi package layout\"}\n{\"type\":\"response\",\"command\":\"parse\",\"success\":false,\"error\":\"Failed to parse command: Unexpected token 'o', \\\"not-json\\\" is not valid JSON\"}\nWarning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  F:\\multica_workspaces\\dotfield-9ac157d3a1bf\\dot-4494-3d4ce996cf26\\workdir\\pi-extension-template\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\providers.md\n  F:\\multica_workspaces\\dotfield-9ac157d3a1bf\\dot-4494-3d4ce996cf26\\workdir\\pi-extension-template\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\models.md\n",
+      "evidence": "{\"type\":\"extension_ui_request\",\"id\":\"bd39de41-365f-4e7c-ba3a-08dec9bbc4d1\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}\n{\"type\":\"extension_ui_request\",\"id\":\"ec7e919f-7040-48f3-a5fe-53e1b4c42906\",\"method\":\"setStatus\",\"statusKey\":\"template-tui\",\"statusText\":\"dashboard ready\"}\n{\"type\":\"extension_ui_request\",\"id\":\"19a79a7c-aa69-4fc5-9303-21d8cc1b8d31\",\"method\":\"setStatus\",\"statusKey\":\"layout\",\"statusText\":\"Pi package layout\"}\n{\"type\":\"response\",\"command\":\"parse\",\"success\":false,\"error\":\"Failed to parse command: Unexpected token 'o', \\\"not-json\\\" is not valid JSON\"}\nWarning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  /data/pi-extension-template/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  /data/pi-extension-template/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
       "assertions": [
         {
           "id": "handled_error",
@@ -62,18 +62,18 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "{\"type\":\"extension_ui_request\",\"id\":\"537dd1cf-8898-4205-9e6b-a2c2276e627d\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}\n{\"type\":\"extension_ui_request\",\"id\":\"91d48168-5122-4b93-9739-4465c3b83af0\",\"method\":\"setStatus\",\"statusKey\":\"template-tui\",\"statusText\":\"dashboard ready\"}\n{\"type\":\"extension_ui_request\",\"id\":\"29d10103-51ba-450d-a90c-4b6beca55d25\",\"method\":\"setStatus\",\"statusKey\":\"layout\",\"statusText\":\"Pi package layout\"}\n{\"type\":\"extension_ui_request\",\"id\":\"30619d69-1171-4e97-9f9e-8ea7597645c7\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\nWarning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  F:\\multica_workspaces\\dotfield-9ac157d3a1bf\\dot-4494-3d4ce996cf26\\workdir\\pi-extension-template\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\providers.md\n  F:\\multica_workspaces\\dotfield-9ac157d3a1bf\\dot-4494-3d4ce996cf26\\workdir\\pi-extension-template\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\models.md\n",
+      "evidence": "{\"type\":\"extension_ui_request\",\"id\":\"22d75107-ee7e-457b-bc8d-7b4aae569fdf\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}\n{\"type\":\"extension_ui_request\",\"id\":\"13c0928c-8944-4d2c-bb22-f894de4fdae1\",\"method\":\"setStatus\",\"statusKey\":\"template-tui\",\"statusText\":\"dashboard ready\"}\n{\"type\":\"extension_ui_request\",\"id\":\"cde56580-b2b5-4664-9b20-f915b3a260d6\",\"method\":\"setStatus\",\"statusKey\":\"layout\",\"statusText\":\"Pi package layout\"}\n{\"type\":\"extension_ui_request\",\"id\":\"e9a9d460-03bb-4751-bad9-111036ee001d\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\nWarning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  /data/pi-extension-template/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  /data/pi-extension-template/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
       "assertions": [
         {
           "id": "reloaded_extension_registered",
           "expected": "The second isolated Pi host emits template session-start status",
-          "observed": "{\"type\":\"extension_ui_request\",\"id\":\"537dd1cf-8898-4205-9e6b-a2c2276e627d\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}",
+          "observed": "{\"type\":\"extension_ui_request\",\"id\":\"22d75107-ee7e-457b-bc8d-7b4aae569fdf\",\"method\":\"setStatus\",\"statusKey\":\"template\",\"statusText\":\"Pi template loaded\"}",
           "passed": true
         },
         {
           "id": "reloaded_feature_response",
           "expected": "The second host handles template input and emits the real feature notification",
-          "observed": "{\"prompt\":{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}},\"notification\":{\"type\":\"extension_ui_request\",\"id\":\"30619d69-1171-4e97-9f9e-8ea7597645c7\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}}",
+          "observed": "{\"prompt\":{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}},\"notification\":{\"type\":\"extension_ui_request\",\"id\":\"e9a9d460-03bb-4751-bad9-111036ee001d\",\"method\":\"notify\",\"message\":\"Pi extension template loaded. Try /template-hello, /template-dashboard, /template-layout, /template-skill-info, or inspect tool_call / tool_result logs.\",\"notifyType\":\"info\"}}",
           "passed": true
         },
         {
@@ -89,12 +89,12 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "1.7.0\n",
+      "evidence": "1.8.0\n",
       "assertions": [
         {
           "id": "native_shell_boundary",
           "expected": "Native host shell launches locally pinned Pi and returns its exact version",
-          "observed": "{\"exit_code\":0,\"output\":\"1.7.0\",\"expectedVersion\":\"1.7.0\"}",
+          "observed": "{\"exit_code\":0,\"output\":\"1.8.0\",\"expectedVersion\":\"1.8.0\"}",
           "passed": true
         }
       ]

@@ -1,16 +1,43 @@
-## Pi SDK 1.7.0 compatibility
+## Pi SDK 1.8.0 compatibility
 
 The template is verified against the frozen Pi SDK wave:
 
-- `@earendil-works/pi-agent-core`: `1.7.0`
-- `@earendil-works/pi-ai`: `1.7.0`
-- `@earendil-works/pi-coding-agent`: `1.7.0`
-- `@earendil-works/pi-tui`: `1.7.0`
+- `@earendil-works/pi-agent-core`: `1.8.0`
+- `@earendil-works/pi-ai`: `1.8.0`
+- `@earendil-works/pi-coding-agent`: `1.8.0`
+- `@earendil-works/pi-tui`: `1.8.0`
 
 These are exact dev/test pins only. Public peer dependency ranges remain `*`.
 The `StringEnum` and TypeBox schemas, explicit extension entrypoints,
 `ctx.hasUI`, `prepareArguments`, `registerTool`, tool renderers, and lifecycle
-events used by this template typecheck and load on 1.7.0.
+events used by this template typecheck and load on 1.8.0.
+
+### 1.8.0 migration notes
+
+The 1.8.0 wave (Dependabot
+[PR #174](https://github.com/eiei114/pi-extension-template/pull/174)) keeps the
+template's API surface: the `Type.Unsafe<GreetingMode>(StringEnum(...))`
+wrapper, `prepareArguments`, `registerTool` with `renderCall`/`renderResult`,
+`ctx.hasUI` guards, and the `session_start`/`session_shutdown` lifecycle
+handlers typecheck and load on 1.8.0, and `npm run smoke:pi` passes every case
+including the native `host_shell` version check at 1.8.0.
+
+The [Pi v1.8.0 release notes](https://github.com/earendil-works/pi/releases/tag/v1.8.0)
+list three breaking changes; none affects this template:
+
+- `getShellConfig()` now returns `commandTransport: "env"` for `bash.exe` on
+  Windows. No template code calls `getShellConfig()` or spawns the host shell
+  from it; the smoke harness launches the pinned CLI directly through
+  PowerShell or `/bin/sh` (`scripts/pi-sdk-smoke.mjs`).
+- `SessionManager.open(path)` now places new sessions in the cwd's default
+  directory. The template never uses `SessionManager`; the smoke harness runs
+  with `--no-session` in an isolated temporary agent directory.
+- The OpenRouter chat-completions image API is renamed to
+  `openrouter-chat-images`. The template ships no custom `models.json` entries
+  and configures no providers; smoke verification is offline.
+
+`pi-coding-agent` 1.8.0 still pins `typebox` to exactly `1.3.27`, so the
+single-copy lockfile invariant below is unchanged on this wave.
 
 ### 1.5.0 migration notes for downstream templates
 
