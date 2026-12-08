@@ -24,6 +24,9 @@ const CLI = join(ROOT, "packages", "create-pi-extension", "src", "cli.mjs");
 const FAKE_TTY_PRELOAD = pathToFileURL(
   join(ROOT, "tests", "fixtures", "fake-tty-preload.mjs"),
 ).href;
+const FAKE_POST_SETUP_PRELOAD = pathToFileURL(
+  join(ROOT, "tests", "fixtures", "fake-post-setup-preload.mjs"),
+).href;
 const CLI_VERSION = JSON.parse(
   readFileSync(join(ROOT, "packages", "create-pi-extension", "package.json"), "utf8"),
 ).version;
@@ -732,6 +735,97 @@ test("generated project's CI install step succeeds from a clean cache", { timeou
     });
 
     assert.ok(existsSync(join(projectDir, "node_modules", "typescript")));
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+// Post-setup failure and success output must be diagnosable without depending on the
+// host's real git/npm binaries (or their absence), so these runs stub the exec calls
+// through a preload instead of manipulating PATH.
+function runCliWithFakePostSetup(mode, packageName, cwd) {
+  return spawnSync(process.execPath, ["--import", FAKE_POST_SETUP_PRELOAD, CLI, "--yes", packageName], {
+    cwd,
+    env: {
+      ...process.env,
+      CREATE_PI_EXTENSION_SKIP_POST_SETUP: "",
+      CREATE_PI_EXTENSION_AUTHOR: "Test Author",
+      FAKE_POST_SETUP_MODE: mode,
+    },
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+}
+
+function assertKeptDirectoryAndRecovery(stderr, outputDir) {
+  assert.ok(existsSync(join(outputDir, "package.json")), "the scaffolded directory must be kept, not deleted");
+  assert.match(stderr, new RegExp(`The project directory was kept at ${outputDir.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.`));
+  assert.match(stderr, /fix the environment and run `git init` and `npm install` in that directory/);
+  assert.match(stderr, /or delete .* and re-run create-pi-extension\./);
+}
+
+test("create-pi-extension reports a missing git with the leftover directory and resume steps", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-no-git-"));
+  try {
+    const run = runCliWithFakePostSetup("git-enoent", "no-git-pkg", tempRoot);
+    const outputDir = join(tempRoot, "no-git-pkg");
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /Post-setup step `git init` failed: git is not on PATH \(ENOENT\)\./);
+    assertKeptDirectoryAndRecovery(run.stderr, outputDir);
+    assert.doesNotMatch(run.stdout, /Next steps:|Created /, "a failed run must not claim success");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension reports a missing npm with the leftover directory and resume steps", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-no-npm-"));
+  try {
+    // `npm install` goes through the shell, so a missing npm surfaces as the shell's
+    // `command not found` exit (127) instead of a spawn ENOENT like `git init`.
+    const run = runCliWithFakePostSetup("npm-not-found", "no-npm-pkg", tempRoot);
+    const outputDir = join(tempRoot, "no-npm-pkg");
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /Post-setup step `npm install` failed with exit code 127\./);
+    assertKeptDirectoryAndRecovery(run.stderr, outputDir);
+    assert.doesNotMatch(run.stdout, /Next steps:|Created /, "a failed run must not claim success");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension names the step and exit code when npm install exits non-zero", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-install-fails-"));
+  try {
+    const run = runCliWithFakePostSetup("install-fails", "install-fails-pkg", tempRoot);
+    const outputDir = join(tempRoot, "install-fails-pkg");
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /Post-setup step `npm install` failed with exit code 3\./);
+    assert.doesNotMatch(run.stderr, /Command failed/, "the bare child error must be translated");
+    assertKeptDirectoryAndRecovery(run.stderr, outputDir);
+    assert.doesNotMatch(run.stdout, /Next steps:|Created /, "a failed run must not claim success");
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("create-pi-extension keeps the success output byte-identical when post-setup succeeds", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "create-pi-extension-post-setup-ok-"));
+  try {
+    const run = runCliWithFakePostSetup("ok", "post-setup-ok-pkg", tempRoot);
+    const outputDir = join(tempRoot, "post-setup-ok-pkg");
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stderr, "");
+    assert.equal(
+      run.stdout,
+      "\nNext steps:\n" +
+        "  1. Enter the project directory: cd post-setup-ok-pkg\n" +
+        "  2. Edit extensions/\n" +
+        "  3. Run bun run ci\n" +
+        "  4. Try pi -e .\n" +
+        `\nCreated post-setup-ok-pkg at ${outputDir}\n`,
+    );
+    assert.ok(existsSync(join(outputDir, "package-lock.json")));
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }

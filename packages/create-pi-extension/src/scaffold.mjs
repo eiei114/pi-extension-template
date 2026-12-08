@@ -185,22 +185,51 @@ export function cleanupBootstrapDocs(outputDir) {
 // tests/sync-template.test.mjs keeps this route and the bundled workflow in agreement.
 export const POST_SETUP_LOCKFILE = "package-lock.json";
 
+// By the time post-setup runs, the template is already copied and the bootstrap docs
+// are already gone, so a failure must name the step and say what to do with the
+// half-built directory instead of surfacing a bare `spawnSync git ENOENT`.
+function describePostSetupError(step, tool, error) {
+  if (error?.code === "ENOENT") {
+    return `Post-setup step \`${step}\` failed: ${tool} is not on PATH (${error.code}).`;
+  }
+  if (typeof error?.status === "number") {
+    return `Post-setup step \`${step}\` failed with exit code ${error.status}.`;
+  }
+  return `Post-setup step \`${step}\` failed: ${error instanceof Error ? error.message : String(error)}`;
+}
+
+function postSetupRecoveryNote(outputDir) {
+  return (
+    `The project directory was kept at ${outputDir}.\n` +
+    "To continue, fix the environment and run `git init` and `npm install` in that directory, " +
+    `or delete ${outputDir} and re-run create-pi-extension.`
+  );
+}
+
 export function runPostSetup(outputDir) {
   if (process.env.CREATE_PI_EXTENSION_SKIP_POST_SETUP === "1") {
     return;
   }
 
-  execFileSync("git", ["init"], { cwd: outputDir, stdio: "inherit" });
+  try {
+    execFileSync("git", ["init"], { cwd: outputDir, stdio: "inherit" });
+  } catch (error) {
+    throw new Error(`${describePostSetupError("git init", "git", error)}\n${postSetupRecoveryNote(outputDir)}`);
+  }
   // `npm` on Windows is the `npm.cmd` shim, which `execFileSync` cannot spawn without
   // `shell: true`; Node deprecates passing args with a shell (DEP0190), and users saw
   // that warning on every scaffold. The command is a fixed literal, so `execSync` is
   // both safe and warning-free.
-  execSync("npm install", { cwd: outputDir, stdio: "inherit" });
+  try {
+    execSync("npm install", { cwd: outputDir, stdio: "inherit" });
+  } catch (error) {
+    throw new Error(`${describePostSetupError("npm install", "npm", error)}\n${postSetupRecoveryNote(outputDir)}`);
+  }
   // A user `.npmrc` can turn lockfile writing off, which would silently reintroduce the
   // clean-cache CI failure this route exists to prevent. Fail while the cause is local.
   if (!existsSync(join(outputDir, POST_SETUP_LOCKFILE))) {
     throw new Error(
-      `Post-setup did not write ${POST_SETUP_LOCKFILE}, so the bundled CI workflow cannot run \`npm ci\`. Check your npm package-lock setting.`,
+      `Post-setup did not write ${POST_SETUP_LOCKFILE}, so the bundled CI workflow cannot run \`npm ci\`. Check your npm package-lock setting.\n${postSetupRecoveryNote(outputDir)}`,
     );
   }
 }
