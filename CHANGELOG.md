@@ -6,6 +6,17 @@ This project follows semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-08
+
+### Fixed
+
+- `create-pi-extension` now reports a failed post-setup step as an action instead of a bare child-process error. A host without `git` or `npm` gets ``Post-setup step `git init` failed: git is not on PATH (ENOENT).`` (or the `npm install` equivalent) instead of `spawnSync git ENOENT`, and a non-zero `npm install` names the step and its exit code instead of `Command failed`. The child's own output is still printed unchanged.
+- Every post-setup failure (including the existing missing-lockfile guard, whose text is kept) now ends with a recovery note: the scaffolded directory was kept, its path, and the two ways forward — fix the environment and run `git init` and `npm install` in that directory, or delete it and re-run `create-pi-extension`. The scaffold never deletes the half-built directory and never prints the success output when a step failed; the successful path's output and exit code 0 are unchanged.
+
+### Added
+
+- `tests/create-pi-extension-cli.test.mjs` covers the missing-git, missing-npm, non-zero-install and happy post-setup paths. The runs stub the exec calls through `tests/fixtures/fake-post-setup-preload.mjs`, so they are deterministic and never depend on the host's real `git`/`npm` binaries.
+
 ## [0.3.9] - 2026-12-07
 
 ### Fixed
