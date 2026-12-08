@@ -23,7 +23,7 @@ Release snapshot checked: **2026-11-23 UTC**.
 | `create-pi-extension` on npm | **Published** — npm `latest` is `0.3.4`, matching the [CLI workspace manifest](packages/create-pi-extension/package.json). |
 | Legacy `pi-extension-template` on npm | `0.1.6` is still available and tagged `latest`, but is **deprecated**. The npm deprecation message recommends `bunx create-pi-extension`. |
 | CI (`.github/workflows/ci.yml`) | Green on `main`. Runs typecheck, `sync:template`, tests, `smoke:pi`, `review:guardrails`, `pack:check`, and template-sync assertions. |
-| Pi SDK alignment | Examples are pinned to Pi **1.7.0** (`@earendil-works/*` devDeps at `1.7.0`). `ctx.hasUI` guards, lifecycle events, and TUI custom entries verified against the actual host. |
+| Pi SDK alignment | Examples are pinned to Pi **1.8.0** (`@earendil-works/*` devDeps at `1.8.0`). `ctx.hasUI` guards, lifecycle events, and TUI custom entries verified against the actual host. |
 | Example coverage | Extension (`hello`, typed tool, TUI dashboard, skill-bridge, package-layout), Agent Skill, prompt template, theme (all 51 tokens), plus entrypoint-shape checks. |
 | Tests | `greeting`, `format-table`, `config-contract`, `error-contract`, `create-pi-extension` CLI scaffold (unscoped + scoped), `smoke` (theme tokens, manifest entries, workflow shape, stale-doc guard), runtime entrypoint shapes, package contents, `review-guardrails`, `sync-template`. |
 
@@ -34,8 +34,8 @@ Release snapshot checked: **2026-11-23 UTC**.
 - **Dependabot** keeps `@earendil-works/*` and `typebox` current via a weekly
   multi-ecosystem group; PRs merge cleanly because examples track the latest
   patterns.
-- **Examples use the pinned Pi SDK 1.7.0**, the current dev/test pin set by
-  [PR #166](https://github.com/eiei114/pi-extension-template/pull/166). CI
+- **Examples use the pinned Pi SDK 1.8.0**, the current dev/test pin set by
+  [PR #174](https://github.com/eiei114/pi-extension-template/pull/174). CI
   typechecks the examples and runs an offline Pi smoke test, not interactive
   end-to-end tests (see §1.2). Earlier work added entrypoint runtime-shape
   checks (PR #117) and package-content checks (PR #118); PR #141 prepared the
